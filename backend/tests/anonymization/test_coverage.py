@@ -7,6 +7,7 @@ de salida. La trazabilidad está en `docs/aco/ACO-037.md`, sección 11.
 """
 
 import json
+import re
 
 import pytest
 
@@ -28,7 +29,7 @@ from app.services.anonymization.models import (
 )
 from app.services.anonymization.policy import POLICY
 from app.services.anonymization.service import AnonymizationService
-from tests.synthetic_data import load_document, load_manifest
+from tests.synthetic_data import DOCUMENTS_DIR, load_document, load_manifest
 
 BIRTH_DATE = "14/03/1958"
 
@@ -219,9 +220,29 @@ def test_only_guaranteed_categories_are_measured():
     assert categories["FECHA_NACIMIENTO"]["cubiertas"] == 3
 
     measured = no_medido(report)
-    assert {"HOSPITAL", "TERRITORIO", "AGE", "SEXO", FECHAS_CLINICAS} <= set(measured)
-    for category in ("HOSPITAL", "TERRITORIO", "AGE", "SEXO", FECHAS_CLINICAS):
+    declared = {
+        "HOSPITAL",
+        "CENTRO_SALUD",
+        "INSTITUCION",
+        "TERRITORIO",
+        "AGE",
+        "SEXO",
+        "PROFESION",
+        "PAIS",
+        FECHAS_CLINICAS,
+    }
+    assert declared <= set(measured)
+    for category in declared:
         assert measured[category]
+
+    # AC-03: las fechas clínicas son 18 y no cuentan como cobertura.
+    clinical = sum(
+        entity["count"]
+        for document in manifest["documents"]
+        for entity in document["entities"]
+        if entity["category"] == "DATE_TIME" and entity["text"] != BIRTH_DATE
+    )
+    assert clinical == 18
 
     # Las cuentas cuadran: 37 medidas y 41 no medidas son las 78 del manifiesto.
     unmeasured = sum(
@@ -329,6 +350,35 @@ def test_partial_occurrences_and_surviving_person_token():
     assert report["total"]["cubiertas"] == 1
 
 
+def test_text_occurrences_are_counted_one_by_one():
+    email = "oncologia.monteluz@example.org"
+    text = f"Correo: {email} y {email}"
+    documents = {"doc.txt": text}
+    manifest = {
+        "documents": [
+            {
+                "file": "doc.txt",
+                "entities": [
+                    {"text": email, "category": "EMAIL_ADDRESS", "count": 2},
+                ],
+            }
+        ]
+    }
+    # Sobrevive una de las dos apariciones: la otra cuenta como cubierta (P2).
+    result = AnonymizationResult(
+        status=AnonymizationStatus.VALIDADO,
+        confidence=1.0,
+        anonymized_text=f"Correo: [EMAIL] y {email}",
+        entities_count={},
+    )
+    report = measure_coverage(FakeService({text: result}), documents, manifest)
+
+    categories = {item["categoria"]: item for item in report["categorias"]}
+    assert categories["EMAIL_ADDRESS"]["esperadas"] == 2
+    assert categories["EMAIL_ADDRESS"]["cubiertas"] == 1
+    assert report["total"]["cubiertas"] == 1
+
+
 def test_report_contains_no_document_content():
     documents, manifest = corpus()
     report = measure_coverage(
@@ -355,6 +405,12 @@ def test_report_is_reproducible():
 
     assert first == second
     assert json.dumps(first) == json.dumps(second)
+
+    # AC-08: sin fechas ni rutas absolutas en la salida.
+    for output in (json.dumps(first, ensure_ascii=False), render(first)):
+        assert BIRTH_DATE not in output
+        assert not re.search(r"\d{1,2}/\d{1,2}/\d{4}", output)
+        assert str(DOCUMENTS_DIR) not in output
 
 
 def test_guaranteed_entities_match_the_fixed_list():
@@ -445,6 +501,22 @@ def test_main_returns_two_for_invalid_json(tmp_path, capsys):
     manifest.write_text("{", encoding="utf-8")
 
     assert main(manifest_path=manifest) == 2
+
+    captured = capsys.readouterr()
+    assert str(manifest) in captured.err
+    assert captured.out == ""
+
+
+def test_main_returns_two_for_a_manifest_without_entities(tmp_path, capsys):
+    documents_dir = tmp_path / "documents"
+    documents_dir.mkdir()
+    (documents_dir / "doc.txt").write_text("texto", encoding="utf-8")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps({"documents": [{"file": "doc.txt"}]}), encoding="utf-8"
+    )
+
+    assert main(corpus_dir=documents_dir, manifest_path=manifest) == 2
 
     captured = capsys.readouterr()
     assert str(manifest) in captured.err

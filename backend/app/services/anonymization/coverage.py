@@ -117,6 +117,11 @@ def _count_word(value, text):
     return len(re.findall(rf"(?<!\w){re.escape(value)}(?!\w)", text))
 
 
+def _count_normalized(value, text):
+    pattern = rf"(?<!\w){re.escape(_normalize(value))}(?!\w)"
+    return len(re.findall(pattern, _normalize(text)))
+
+
 def _surviving_occurrences(entity, anonymized_text):
     """Ocurrencias del valor que sobreviven al texto anonimizado."""
     value = entity["text"]
@@ -126,8 +131,7 @@ def _surviving_occurrences(entity, anonymized_text):
         if digits:
             return re.sub(r"\D", "", anonymized_text).count(digits)
     if category in TEXT_CATEGORIES or category == "DATE_TIME":
-        if _normalize(value) in _normalize(anonymized_text):
-            return entity["count"]
+        return _count_normalized(value, anonymized_text)
     return _count_word(value, anonymized_text)
 
 
@@ -161,7 +165,10 @@ def measure_coverage(service, documents, manifest):
     """
     documentos = []
     categorias = OrderedDict()
-    no_medido = OrderedDict()
+    # Se declaran todas las categorías no medidas, estén o no en el corpus:
+    # el informe dice qué no mide, no solo qué encontró (ficha, §8.1).
+    no_medido = OrderedDict(NO_MEDIDO)
+    no_medido[FECHAS_CLINICAS] = FECHAS_CLINICAS_MOTIVO
     total_esperadas = 0
     total_cubiertas = 0
 
@@ -276,6 +283,25 @@ def render(report):
     return "\n".join(lines)
 
 
+def _validate_manifest(manifest, manifest_file):
+    """Comprueba la estructura mínima para que un manifiesto roto dé código 2."""
+    entries = manifest.get("documents") if isinstance(manifest, dict) else None
+    if not isinstance(entries, list):
+        raise ValueError(
+            f"{manifest_file}: el manifiesto no tiene una lista 'documents'"
+        )
+    for entry in entries:
+        if (
+            not isinstance(entry, dict)
+            or "file" not in entry
+            or "entities" not in entry
+        ):
+            raise ValueError(
+                f"{manifest_file}: una entrada no tiene 'file' o 'entities'"
+            )
+    return entries
+
+
 def _load_corpus(corpus_dir=None, manifest_path=None):
     """Carga documentos y manifiesto; por defecto, los de ACO-051.
 
@@ -289,20 +315,23 @@ def _load_corpus(corpus_dir=None, manifest_path=None):
         load_manifest,
     )
 
+    manifest_file = (
+        Path(manifest_path) if manifest_path is not None else Path(MANIFEST_PATH)
+    )
     if corpus_dir is None and manifest_path is None:
         manifest = load_manifest()
+        entries = _validate_manifest(manifest, manifest_file)
         documents = {
-            entry["file"]: load_document(entry["file"])
-            for entry in manifest["documents"]
+            entry["file"]: load_document(entry["file"]) for entry in entries
         }
         return documents, manifest
 
-    manifest_file = Path(manifest_path) if manifest_path is not None else MANIFEST_PATH
-    documents_dir = Path(corpus_dir) if corpus_dir is not None else DOCUMENTS_DIR
+    documents_dir = Path(corpus_dir) if corpus_dir is not None else Path(DOCUMENTS_DIR)
     manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+    entries = _validate_manifest(manifest, manifest_file)
     documents = {
         entry["file"]: (documents_dir / entry["file"]).read_text(encoding="utf-8")
-        for entry in manifest["documents"]
+        for entry in entries
     }
     return documents, manifest
 
@@ -311,6 +340,7 @@ def main(corpus_dir=None, manifest_path=None):
     """Emite el informe; 0 si se emite y 2 si no se puede leer la entrada."""
     try:
         documents, manifest = _load_corpus(corpus_dir, manifest_path)
+        report = measure_coverage(AnonymizationService(), documents, manifest)
     except (OSError, ValueError, KeyError, TypeError) as error:
         location = manifest_path or corpus_dir
         prefix = (
@@ -321,7 +351,6 @@ def main(corpus_dir=None, manifest_path=None):
         print(prefix + str(error), file=sys.stderr)
         return 2
 
-    report = measure_coverage(AnonymizationService(), documents, manifest)
     print(render(report))
     return 0
 
