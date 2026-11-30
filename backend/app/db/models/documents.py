@@ -53,10 +53,11 @@ class Documento(Base):
     documento_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    paciente_id: Mapped[uuid.UUID | None] = mapped_column(
+    paciente_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("paciente.paciente_id", ondelete="RESTRICT"),
     )
+    # El tipo sí puede no conocerse al subir (ficha P14).
     tipo_doc_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("tipo_documento.tipo_doc_id", ondelete="RESTRICT"),
@@ -111,11 +112,11 @@ class EtiquetaAnonimizacion(Base):
     etiqueta_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    documento_id: Mapped[uuid.UUID | None] = mapped_column(
+    documento_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("documento.documento_id", ondelete="RESTRICT"),
     )
-    tipo_etiqueta_id: Mapped[uuid.UUID | None] = mapped_column(
+    tipo_etiqueta_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("tipo_etiqueta.tipo_etiqueta_id", ondelete="RESTRICT"),
     )

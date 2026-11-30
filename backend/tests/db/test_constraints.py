@@ -1,8 +1,9 @@
-"""Restricciones del esquema (ACO-038: AC-03 y AC-06).
+"""Restricciones del esquema (ACO-038: AC-03, AC-06 y P14).
 
 Se insertan filas sintéticas y se comprueba qué rechaza PostgreSQL. El orden de
 borrado de ADR-025 §3 se apoya en que las claves foráneas sean `RESTRICT`:
-aquí se verifica que un padre con hijos no se puede borrar.
+aquí se verifica que un padre con hijos no se puede borrar. Y en que cada fila
+tenga dueño (P14): sin `NOT NULL`, el borrado por UUID no la encontraría.
 """
 
 from __future__ import annotations
@@ -279,6 +280,164 @@ def test_numero_de_etiqueta_repetido_se_rechaza(
                 etiqueta_id=uuid.uuid4(), **valores
             ),
         )
+
+
+@pytest.fixture
+def tipo_etiqueta(engine: Engine) -> uuid.UUID:
+    tipo_etiqueta_id = uuid.uuid4()
+    ejecutar(
+        engine,
+        tabla("tipo_etiqueta")
+        .insert()
+        .values(tipo_etiqueta_id=tipo_etiqueta_id, etiqueta="SANITARIO"),
+    )
+    return tipo_etiqueta_id
+
+
+@pytest.fixture
+def publicacion(engine: Engine) -> uuid.UUID:
+    publicacion_id = uuid.uuid4()
+    ejecutar(
+        engine,
+        tabla("publicacion")
+        .insert()
+        .values(
+            publicacion_id=publicacion_id,
+            pmcid="PMC1111111",
+            titulo="Artículo sintético",
+            curada=True,
+            activa=True,
+            indexada_en=AHORA,
+        ),
+    )
+    return publicacion_id
+
+
+@pytest.mark.parametrize(
+    "caso",
+    [
+        "documento",
+        "etiqueta_sin_documento",
+        "etiqueta_sin_tipo",
+        "sesion",
+        "mensaje",
+        "preferencia_resumen",
+        "consumo_llm",
+        "solicitud_desbloqueo_credito",
+        "fragmento_rag",
+    ],
+)
+def test_una_fila_sin_su_dueno_se_rechaza(
+    engine: Engine,
+    documento: uuid.UUID,
+    tipo_etiqueta: uuid.UUID,
+    publicacion: uuid.UUID,
+    caso: str,
+) -> None:
+    """Cada tabla exige su dueño (ficha P14; ADR-025 §3 y §5).
+
+    Se omite solo la columna de pertenencia: el resto de la fila es válido, así
+    que lo que rechaza es el `NOT NULL` y no otra restricción.
+    """
+    filas = {
+        # Sin `paciente_id`; `tipo_doc_id` puede faltar y no es el dueño.
+        "documento": (
+            "documento",
+            dict(
+                documento_id=uuid.uuid4(),
+                nombre="Sin paciente",
+                ruta_almacen="sintetico/sin_paciente.txt",
+                hash_fichero="4" * 64,
+                estado_anon="validado",
+                creado_en=AHORA,
+                hash_texto_anonimizado="5" * 64,
+            ),
+        ),
+        # Sin `documento_id`, con el tipo de etiqueta ya creado.
+        "etiqueta_sin_documento": (
+            "etiqueta_anonimizacion",
+            dict(
+                etiqueta_id=uuid.uuid4(),
+                tipo_etiqueta_id=tipo_etiqueta,
+                numero=1,
+                tipo_entidad="PERSONAL_SANITARIO",
+                fuente="presidio",
+                confirmada=True,
+                posicion_inicio=0,
+                posicion_fin=10,
+            ),
+        ),
+        # Sin `tipo_etiqueta_id`, con el documento ya creado.
+        "etiqueta_sin_tipo": (
+            "etiqueta_anonimizacion",
+            dict(
+                etiqueta_id=uuid.uuid4(),
+                documento_id=documento,
+                numero=1,
+                tipo_entidad="PERSONAL_SANITARIO",
+                fuente="presidio",
+                confirmada=True,
+                posicion_inicio=0,
+                posicion_fin=10,
+            ),
+        ),
+        "sesion": (
+            "sesion",
+            dict(
+                sesion_id=uuid.uuid4(),
+                iniciada_en=AHORA,
+                ultima_actividad=AHORA,
+                activa=True,
+            ),
+        ),
+        "mensaje": (
+            "mensaje",
+            dict(
+                mensaje_id=uuid.uuid4(),
+                rol="usuario",
+                contenido="Texto sintético",
+                creado_en=AHORA,
+            ),
+        ),
+        "preferencia_resumen": (
+            "preferencia_resumen",
+            dict(
+                preferencia_id=uuid.uuid4(),
+                tipo="ocultar",
+                campo_o_seccion="diagnostico",
+                creado_en=AHORA,
+            ),
+        ),
+        "consumo_llm": (
+            "consumo_llm",
+            dict(
+                consumo_id=uuid.uuid4(),
+                tokens_consumidos=10,
+                creado_en=AHORA,
+            ),
+        ),
+        "solicitud_desbloqueo_credito": (
+            "solicitud_desbloqueo_credito",
+            dict(
+                solicitud_id=uuid.uuid4(),
+                fecha_solicitud=AHORA,
+                estado="pendiente",
+            ),
+        ),
+        "fragmento_rag": (
+            "fragmento_rag",
+            dict(
+                fragmento_id=uuid.uuid4(),
+                contenido="Fragmento sintético",
+                embedding=[0.0] * 768,
+                posicion=0,
+                creado_en=AHORA,
+            ),
+        ),
+    }
+    nombre, valores = filas[caso]
+    with pytest.raises(sa.exc.IntegrityError):
+        ejecutar(engine, tabla(nombre).insert().values(**valores))
 
 
 def test_borrar_un_paciente_con_documentos_falla(

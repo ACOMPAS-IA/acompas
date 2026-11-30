@@ -95,6 +95,38 @@ def test_columnas_de_la_ficha(inspector: Inspector) -> None:
     )
 
 
+def test_claves_de_pertenencia_no_nulas(inspector: Inspector) -> None:
+    """Cada fila tiene dueño (ficha P14; ADR-025 §3 y §5).
+
+    Sin `NOT NULL`, una fila sin paciente no la encuentra el borrado por UUID
+    —y la verificación de ADR-025 §5 daría el borrado por bueno— y la unicidad
+    de `documento` y de `etiqueta_anonimizacion` no cubre el duplicado, porque
+    los nulos no se comparan entre sí.
+    """
+    esperadas = {
+        "documento": ["paciente_id"],
+        "etiqueta_anonimizacion": ["documento_id", "tipo_etiqueta_id"],
+        "sesion": ["paciente_id"],
+        "mensaje": ["sesion_id"],
+        "preferencia_resumen": ["paciente_id"],
+        "consumo_llm": ["paciente_id"],
+        "solicitud_desbloqueo_credito": ["paciente_id"],
+        "fragmento_rag": ["publicacion_id"],
+    }
+    for tabla, nombres in esperadas.items():
+        columnas_tabla = columnas(inspector, tabla)
+        for nombre in nombres:
+            assert (
+                columnas_tabla[nombre]["nullable"] is False
+            ), f"{tabla}.{nombre} admite nulo"
+
+    # Las dos que sí pueden faltar, cada una con su motivo (P14).
+    assert columnas(inspector, "solicitud_desbloqueo_credito")[
+        "administrador_id"
+    ]["nullable"] is True
+    assert columnas(inspector, "documento")["tipo_doc_id"]["nullable"] is True
+
+
 def test_nombres_en_ascii(inspector: Inspector, engine: Engine) -> None:
     """Ningún identificador lleva caracteres no ASCII (ficha P10).
 

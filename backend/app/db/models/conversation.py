@@ -35,7 +35,9 @@ class Sesion(Base):
     sesion_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    paciente_id: Mapped[uuid.UUID | None] = mapped_column(
+    # Las claves de pertenencia son NOT NULL: una fila sin dueño no la
+    # encuentra el borrado por UUID de ADR-025 (ficha P14).
+    paciente_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("paciente.paciente_id", ondelete="RESTRICT"),
     )
@@ -58,7 +60,7 @@ class Mensaje(Base):
     mensaje_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    sesion_id: Mapped[uuid.UUID | None] = mapped_column(
+    sesion_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("sesion.sesion_id", ondelete="RESTRICT"),
     )
@@ -121,7 +123,7 @@ class FragmentoRag(Base):
     fragmento_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    publicacion_id: Mapped[uuid.UUID | None] = mapped_column(
+    publicacion_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("publicacion.publicacion_id", ondelete="RESTRICT"),
     )
