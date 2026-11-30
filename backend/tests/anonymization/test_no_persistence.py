@@ -352,7 +352,11 @@ def imported_roots(path):
 
 
 def imported_modules(path):
-    """Módulos importados con su ruta completa, para reconocer `app.db`."""
+    """Módulos importados con su ruta completa, para reconocer `app.db`.
+
+    `from app import db` no dice `app.db` en `node.module`; el nombre del alias
+    sí, y sin él la guarda dejaría pasar esa forma de importar la capa de datos.
+    """
     tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -360,6 +364,22 @@ def imported_modules(path):
                 yield alias.name
         elif isinstance(node, ast.ImportFrom) and node.module:
             yield node.module
+            for alias in node.names:
+                yield f"{node.module}.{alias.name}"
+
+
+def test_la_guarda_reconoce_cualquier_forma_de_importar_la_capa_de_datos(
+    tmp_path,
+):
+    """Las tres formas de importar `app.db` se reconocen (ACO-025)."""
+    ejemplo = tmp_path / "ejemplo.py"
+    ejemplo.write_text(
+        "import app.db\nfrom app import db\nfrom app.db import base\n",
+        encoding="utf-8",
+    )
+    modulos = list(imported_modules(ejemplo))
+    assert "app.db" in modulos
+    assert "app.db.base" in modulos
 
 
 def test_app_does_not_import_persistence_clients():
