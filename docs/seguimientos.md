@@ -96,6 +96,7 @@ EAD
 | S2 | 30 nov 2026 | Modelo E/R v0.11, `DOCUMENTO` | `confianza_automatica` aparece en azul como si fuera clave foránea, pero es un `DECIMAL` sin FK; es una errata anterior a esta pasada | Próxima pasada de fuentes del Modelo E/R, `DOCUMENTO` | abierta | [#16](https://github.com/ACOMPAS-IA/acompas-fuentes/pull/16) |
 | S2 | 30 nov 2026 | Modelo E/R v0.11, `AUDITORIA` y `AUDITORIA_RETENCION` | En la vista previa de LibreOffice, `TIMESTAMPTZ` se parte en dos líneas por el ancho de la columna de tipo y `AUDITORIA_RETENCION` cae en una página casi vacía por el salto de página posterior a `AUDITORIA`; revisar el ancho y el salto | Próxima pasada de fuentes del Modelo E/R, `AUDITORIA` y `AUDITORIA_RETENCION` | abierta | [#16](https://github.com/ACOMPAS-IA/acompas-fuentes/pull/16) |
 
+| S2 | 30 nov 2026 | Wireframes v0.7, barra de control de cambios | La barra visible dice que «hasta entonces no hay selector que construir», pero las pantallas 8 y 9 y los móviles 8 y 9 muestran un selector cerrado con etiqueta genérica; el comentario de cabecera sí lo aclara | Próxima pasada de fuentes de Wireframes, control de cambios | abierta | [#16](https://github.com/ACOMPAS-IA/acompas-fuentes/pull/16) |
 ## Lo que no es este registro
 
 - No es el registro de desviaciones (`docs/desviaciones.md`): las desviaciones son lo que se aparta de lo planificado —horas, alcance y fechas— y se anotan al cerrar el sprint; esto son huecos y defectos, y se anotan al encontrarlos.
