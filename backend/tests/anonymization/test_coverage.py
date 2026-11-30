@@ -179,6 +179,8 @@ def test_report_format_and_totals():
         "motivo": None,
         "esperadas": 8,
         "cubiertas": 8,
+        "sobreviven": 0,
+        "no_procesadas": 0,
     }
     assert documents_by_file["analitica_01.txt"] == {
         "fichero": "analitica_01.txt",
@@ -186,15 +188,43 @@ def test_report_format_and_totals():
         "motivo": REASON_LOW_CONFIDENCE,
         "esperadas": 11,
         "cubiertas": 0,
+        "sobreviven": 0,
+        "no_procesadas": 11,
     }
     assert documents_by_file["carta_oncologia_01.txt"]["esperadas"] == 18
     assert documents_by_file["carta_oncologia_01.txt"]["cubiertas"] == 18
+    assert documents_by_file["carta_oncologia_01.txt"]["sobreviven"] == 0
 
     total = report["total"]
     assert total["esperadas"] == 37
     assert total["cubiertas"] == 26
+    assert total["sobreviven"] == 0
+    assert total["no_procesadas"] == 11
     assert total["cobertura"] == pytest.approx(26 / 37)
     assert total["objetivo"] == 0.85
+
+
+def test_render_separates_surviving_from_unprocessed():
+    documents, manifest = corpus()
+    report = measure_coverage(
+        fake_service(documents, {"analitica_01.txt": retained()}), documents, manifest
+    )
+
+    rendered = render(report)
+    assert (
+        "  analitica_01.txt  retenido  esperadas=11 cubiertas=0 "
+        "sobreviven=0 no_procesadas=11  motivo=" + REASON_LOW_CONFIDENCE
+    ) in rendered
+    assert (
+        "  informe_patologia_01.txt  validado  esperadas=8 cubiertas=8 "
+        "sobreviven=0 no_procesadas=0"
+    ) in rendered
+    assert (
+        "total: esperadas=37 cubiertas=26 sobreviven=0 no_procesadas=11 "
+        "cobertura=0.703 objetivo=0.85 (superior al 85 %)"
+    ) in rendered
+    # Lo retenido no se publica: no puede figurar como ocurrencia superviviente.
+    assert "sobreviven=11" not in rendered
 
 
 def test_only_guaranteed_categories_are_measured():
@@ -283,10 +313,16 @@ def test_retained_and_illegible_count_as_not_covered():
     documents_by_file = by_file(report)
     assert documents_by_file["analitica_01.txt"]["estado"] == "retenido"
     assert documents_by_file["analitica_01.txt"]["cubiertas"] == 0
+    assert documents_by_file["analitica_01.txt"]["sobreviven"] == 0
+    assert documents_by_file["analitica_01.txt"]["no_procesadas"] == 11
     assert documents_by_file["carta_oncologia_01.txt"]["estado"] == "ilegible"
     assert documents_by_file["carta_oncologia_01.txt"]["motivo"] == REASON_EMPTY_TEXT
     assert documents_by_file["carta_oncologia_01.txt"]["esperadas"] == 18
     assert documents_by_file["carta_oncologia_01.txt"]["cubiertas"] == 0
+    assert documents_by_file["carta_oncologia_01.txt"]["sobreviven"] == 0
+    assert documents_by_file["carta_oncologia_01.txt"]["no_procesadas"] == 18
+    assert report["total"]["sobreviven"] == 0
+    assert report["total"]["no_procesadas"] == 29
 
 
 def test_coverage_is_null_without_expected_occurrences():
@@ -312,6 +348,8 @@ def test_coverage_is_null_without_expected_occurrences():
     assert report["total"] == {
         "esperadas": 0,
         "cubiertas": 0,
+        "sobreviven": 0,
+        "no_procesadas": 0,
         "cobertura": None,
         "objetivo": 0.85,
     }
@@ -451,8 +489,12 @@ def test_real_corpus_statuses(model_service):
     retained = by_file(report)["analitica_01.txt"]
     assert retained["esperadas"] == 11
     assert retained["cubiertas"] == 0
+    assert retained["sobreviven"] == 0
+    assert retained["no_procesadas"] == 11
     assert retained["motivo"] == REASON_LOW_CONFIDENCE
     assert report["total"]["esperadas"] == 37
+    assert report["total"]["sobreviven"] == 0
+    assert report["total"]["no_procesadas"] == 11
     assert 0 < report["total"]["cobertura"] < 1
 
 

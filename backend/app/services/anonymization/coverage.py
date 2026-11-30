@@ -2,8 +2,10 @@
 
 Comando de diagnóstico: mide sobre el corpus sintético de ACO-051 cuántas
 ocurrencias de las categorías que ADR-013 garantiza sobreviven a la
-anonimización. No lo importa la API, no persiste nada y no escribe contenido:
-el único dato del corpus que publica es el nombre del fichero.
+anonimización. Las de un documento retenido o ilegible no se anonimizan ni se
+publican: se cuentan aparte, como `no_procesadas`, y no como supervivientes.
+No lo importa la API, no persiste nada y no escribe contenido: el único dato
+del corpus que publica es el nombre del fichero.
 
 Se ejecuta desde `backend/`:
 
@@ -161,7 +163,8 @@ def measure_coverage(service, documents, manifest):
     """Devuelve el informe de cobertura de §8.1 de la ficha.
 
     `documents` es un diccionario nombre → texto y `manifest` el de ACO-051.
-    Un documento retenido o ilegible suma a `esperadas` y no a `cubiertas`.
+    Un documento retenido o ilegible suma a `esperadas` y a `no_procesadas`, no
+    a `cubiertas` ni a `sobreviven`: no se anonimiza ni se publica.
     """
     documentos = []
     categorias = OrderedDict()
@@ -171,6 +174,8 @@ def measure_coverage(service, documents, manifest):
     no_medido[FECHAS_CLINICAS] = FECHAS_CLINICAS_MOTIVO
     total_esperadas = 0
     total_cubiertas = 0
+    total_sobreviven = 0
+    total_no_procesadas = 0
 
     for entry in manifest["documents"]:
         name = entry["file"]
@@ -205,6 +210,11 @@ def measure_coverage(service, documents, manifest):
                     category, "no garantizada (ADR-013)"
                 )
 
+        # Lo que no se procesa no es una fuga: sus ocurrencias van a
+        # `no_procesadas`, no a `sobreviven` (ficha, §8.4).
+        doc_sobreviven = doc_esperadas - doc_cubiertas if validated else 0
+        doc_no_procesadas = 0 if validated else doc_esperadas
+
         documentos.append(
             {
                 "fichero": name,
@@ -212,10 +222,14 @@ def measure_coverage(service, documents, manifest):
                 "motivo": result.reason,
                 "esperadas": doc_esperadas,
                 "cubiertas": doc_cubiertas,
+                "sobreviven": doc_sobreviven,
+                "no_procesadas": doc_no_procesadas,
             }
         )
         total_esperadas += doc_esperadas
         total_cubiertas += doc_cubiertas
+        total_sobreviven += doc_sobreviven
+        total_no_procesadas += doc_no_procesadas
 
     report = {
         "documentos": documentos,
@@ -231,6 +245,8 @@ def measure_coverage(service, documents, manifest):
         "total": {
             "esperadas": total_esperadas,
             "cubiertas": total_cubiertas,
+            "sobreviven": total_sobreviven,
+            "no_procesadas": total_no_procesadas,
             "cobertura": _ratio(total_cubiertas, total_esperadas),
             "objetivo": OBJETIVO,
         },
@@ -258,7 +274,8 @@ def render(report):
         line = (
             f"  {doc['fichero']}  {doc['estado']}  "
             f"esperadas={doc['esperadas']} cubiertas={doc['cubiertas']} "
-            f"sobreviven={doc['esperadas'] - doc['cubiertas']}"
+            f"sobreviven={doc['sobreviven']} "
+            f"no_procesadas={doc['no_procesadas']}"
         )
         if doc["motivo"]:
             line += f"  motivo={doc['motivo']}"
@@ -273,7 +290,8 @@ def render(report):
     total = report["total"]
     lines.append(
         f"total: esperadas={total['esperadas']} cubiertas={total['cubiertas']} "
-        f"sobreviven={total['esperadas'] - total['cubiertas']} "
+        f"sobreviven={total['sobreviven']} "
+        f"no_procesadas={total['no_procesadas']} "
         f"cobertura={_format_ratio(total['cobertura'])} "
         f"objetivo={total['objetivo']} (superior al 85 %)"
     )
