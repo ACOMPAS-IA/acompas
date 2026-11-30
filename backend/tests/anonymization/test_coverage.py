@@ -223,8 +223,7 @@ def test_render_separates_surviving_from_unprocessed():
         "total: esperadas=37 cubiertas=26 sobreviven=0 no_procesadas=11 "
         "cobertura=0.703 objetivo=0.85 (superior al 85 %)"
     ) in rendered
-    # Lo retenido no se publica: no puede figurar como ocurrencia superviviente.
-    assert "sobreviven=11" not in rendered
+    assert "nota: la cobertura cuenta lo no procesado como no cubierto" in rendered
 
 
 def test_only_guaranteed_categories_are_measured():

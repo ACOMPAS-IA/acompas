@@ -295,6 +295,7 @@ def render(report):
         f"cobertura={_format_ratio(total['cobertura'])} "
         f"objetivo={total['objetivo']} (superior al 85 %)"
     )
+    lines.append("nota: la cobertura cuenta lo no procesado como no cubierto")
     lines.append("no_medido:")
     for item in report["no_medido"]:
         lines.append(f"  {item['categoria']} — {item['motivo']}")

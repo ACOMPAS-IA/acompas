@@ -55,7 +55,7 @@ python -m app.services.anonymization.coverage
 
 Desde `backend/`. Mide cuántas ocurrencias de las categorías garantizadas por ADR-013 sobreviven a la anonimización en los tres documentos de ACO-051, con una cifra por categoría y un total. Las ocurrencias de un documento retenido o ilegible no se anonimizan y se cuentan aparte, como `no_procesadas`, no como supervivientes. La salida solo publica nombres de fichero: ni el cuerpo de los documentos ni los valores del manifiesto. El objetivo superior al 85 % y el límite de ADR-027 §9 se muestran junto a la cifra y no alteran el código de salida: 0 si emite el informe y 2 si no puede leer el corpus o el manifiesto. No escribe ficheros ni filas y no lo importa la API.
 
-Es un comando de **desarrollo**: carga el corpus del paquete `tests`, que la imagen actual copia (`backend/Dockerfile`) y la imagen de producción no copiará (#165). En una imagen sin `tests/` termina con código 2.
+Es un comando de **desarrollo**: carga el corpus del paquete `tests`, que la imagen actual copia (`backend/Dockerfile`). Cuando la imagen de producción deje fuera `tests/` (#165), terminará con código 2.
 
 ### Suite completa
 
