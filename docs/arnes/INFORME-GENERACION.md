@@ -520,3 +520,33 @@ La instantánea de las fuentes pasa de `5b5ca6d` a `b02d3f8` (18 de noviembre), 
 - Cambian `docs/arnes/03-REGLAS.md`, `docs/arnes/08-PLAN.md`, `docs/arnes/09-TESTS.md`, `docs/arnes/MANIFIESTO.md`, `AGENTS.md` y este informe. `docs/adr/`, `docs/aco/` y el código no cambian.
 - Los SHA-256 del §2 son los de `b02d3f8`, comprobados con `sha256sum -c SHA256SUMS`: 17/17. Plan de Trabajo `98ad947cc40b92a77caa243edbc7c2462a0512db46b789531357592f3656fc61`; Documento Operativo Sprint 2 `97bab99bdfb7fa72386c993352069f466645391e8b3ad7a0686a5d2764e14a41`; Estrategia `45e4707f396a61e1be59408ab0b5430bf22334a86a149eb0d2888a291428912a`.
 - La trazabilidad inversa de 09-TESTS tiene una fila por regla nueva: R-59 → T-44, R-60 → T-45 y R-61 → T-46.
+
+## Regeneración (modo B) — 1 de diciembre de 2026
+
+Motivo: el Plan de Trabajo v0.16 (§4) y la Estrategia de Actualización Documental v0.11 (§3, cuarta regla) cambian la forma del registro de seguimientos —de un fichero único a un directorio con un fichero por PR— y la PR #212 lo implementa. Es la primera regeneración desde la pasada del 18 de noviembre.
+
+### Fuentes e instantáneas
+
+| Fuente | Versión | SHA-256 |
+|---|---|---|
+| Plan de Trabajo | v0.16 | `f6165a6fc7637fa30b13146355a9fdaea9b3b606e22dd25772a08e07d754507f` |
+| Estrategia de Actualización Documental | v0.11 | `fdd37e7ee526945bfedaa0eb3ddd0c1851db6ec7d77a3cbfda2a2ba3e011b4fa` |
+
+Instantánea de `acompas-fuentes`: `6bb7757`, comprobada con `sha256sum -c SHA256SUMS`: 17/17.
+
+### Piezas actualizadas
+
+| Pieza | Regenerada | Motivo (cruce con el MANIFIESTO §4) | Cambios principales |
+|---|---|---|---|
+| 03-REGLAS | Sí | Plan de Trabajo §4 y Estrategia §3 | R-59: el registro pasa a `docs/seguimientos/`, un fichero por PR, la fila se edita donde vive y la validación la hace `scripts/seguimientos.py --check` |
+| 08-PLAN | Sí | Plan de Trabajo §4 | §7: el registro vive en `docs/seguimientos/` y la tabla la imprime el script |
+| 09-TESTS | Sí | 03-REGLAS (R-59) | T-44: la fila está en el fichero de la PR y `--check` pasa |
+| `AGENTS.md` | Sí | Plan de Trabajo §4 y Estrategia §3 | §6: un fichero por PR, la fila se edita donde vive y la CI ejecuta `--check` |
+| MANIFIESTO | Sí | Estrategia §3 | Nota sobre los registros: `docs/seguimientos/` en vez de `docs/seguimientos.md` |
+| 01, 02, 04, 05, 06 y 07 | No | Las fuentes que cambian son de proceso | — |
+
+### Verificación
+
+- `python3 scripts/seguimientos.py --check` sobre 53 filas: sin errores. Falla con una línea suelta, con una fila de seis columnas, con una fila repetida y con un fichero que no se llame `pr-<n>.md`, comprobado con casos de prueba temporales que no entran en el repositorio.
+- `python3 scripts/indice.py --check` sigue pasando.
+- Los SHA-256 del §2 son los de `6bb7757`, comprobados con `sha256sum -c SHA256SUMS`: 17/17.

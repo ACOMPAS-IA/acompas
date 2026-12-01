@@ -103,3 +103,6 @@ jobs:
 
       - name: Check ACO index
         run: python scripts/indice.py --check
+
+      - name: Check seguimientos
+        run: python3 scripts/seguimientos.py --check
