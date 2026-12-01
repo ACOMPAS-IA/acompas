@@ -549,4 +549,4 @@ Instantánea de `acompas-fuentes`: `6bb7757`, comprobada con `sha256sum -c SHA25
 
 - `python3 scripts/seguimientos.py --check` sobre 53 filas: sin errores. Falla con una línea suelta, con una fila de seis columnas, con una fila repetida y con un fichero que no se llame `pr-<n>.md`, comprobado con casos de prueba temporales que no entran en el repositorio.
 - `python3 scripts/indice.py --check` sigue pasando.
-- Los SHA-256 del §2 son los de `6bb7757`, comprobados con `sha256sum -c SHA256SUMS`: 17/17.
+- Los SHA-256 del §2 del Plan de Trabajo y de la Estrategia son los de `6bb7757`, comprobados con `sha256sum -c SHA256SUMS`: 17/17; el resto de la tabla sigue en las versiones de la última pasada completa hasta la regeneración de #175.
