@@ -51,6 +51,7 @@
 | — | 051 | Datos sintéticos para demo | S1 | hecho | [ACO-051](aco/ACO-051.md) | [#8](https://github.com/ACOMPAS-IA/acompas/issues/8) |
 | — | 052 | Casos de prueba | S1 | hecho | [ACO-052](aco/ACO-052.md) | [#39](https://github.com/ACOMPAS-IA/acompas/issues/39) |
 | — | 053 | Seguridad transversal: lista negra, rotación y renovación de tokens | S2 | pendiente | [ACO-053](aco/ACO-053.md) | [#186](https://github.com/ACOMPAS-IA/acompas/issues/186) |
+| — | 057 | Subida de PDF, JPG y PNG desde la interfaz | S2 | pendiente | [ACO-057](aco/ACO-057.md) | [#225](https://github.com/ACOMPAS-IA/acompas/issues/225) |
 
 ## Limitaciones
 
