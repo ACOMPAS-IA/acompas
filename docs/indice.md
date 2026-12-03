@@ -45,6 +45,7 @@
 | — | 033 | Tests E2E | S2 | traspasado | [ACO-033](aco/ACO-033.md) | [#38](https://github.com/ACOMPAS-IA/acompas/issues/38) |
 | — | 034 | Imagen del backend con PyTorch en CPU y modelos precargados | S2 | hecho | [ACO-034](aco/ACO-034.md) | [#159](https://github.com/ACOMPAS-IA/acompas/issues/159) |
 | — | 035 | OCR local y Nivel 2: validación reforzada de entidades y documento ilegible | S2 | hecho | [ACO-035](aco/ACO-035.md) | [#204](https://github.com/ACOMPAS-IA/acompas/issues/204) |
+| — | 038 | Modelo de datos definitivo: UUID y `ETIQUETA_ANONIMIZACION` | S2 | hecho | [ACO-038](aco/ACO-038.md) | [#219](https://github.com/ACOMPAS-IA/acompas/issues/219) |
 | — | 039 | Auditoría de accesos y operaciones sensibles | S2 | en curso | [ACO-039](aco/ACO-039.md) | [#205](https://github.com/ACOMPAS-IA/acompas/issues/205) |
 | — | 040 | Borrado por documento y derecho al olvido | S2 | en curso | [ACO-040](aco/ACO-040.md) | [#206](https://github.com/ACOMPAS-IA/acompas/issues/206) |
 | — | 041 | Prompt v1: historial no fiable | S2 | pendiente | [ACO-041](aco/ACO-041.md) | [#185](https://github.com/ACOMPAS-IA/acompas/issues/185) |
@@ -52,6 +53,7 @@
 | — | 051 | Datos sintéticos para demo | S1 | hecho | [ACO-051](aco/ACO-051.md) | [#8](https://github.com/ACOMPAS-IA/acompas/issues/8) |
 | — | 052 | Casos de prueba | S1 | hecho | [ACO-052](aco/ACO-052.md) | [#39](https://github.com/ACOMPAS-IA/acompas/issues/39) |
 | — | 053 | Seguridad transversal: lista negra, rotación y renovación de tokens | S2 | pendiente | [ACO-053](aco/ACO-053.md) | [#186](https://github.com/ACOMPAS-IA/acompas/issues/186) |
+| — | 057 | Subida de PDF, JPG y PNG desde la interfaz | S2 | pendiente | [ACO-057](aco/ACO-057.md) | [#225](https://github.com/ACOMPAS-IA/acompas/issues/225) |
 
 ## Limitaciones
 
