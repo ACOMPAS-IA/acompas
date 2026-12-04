@@ -351,13 +351,61 @@ def imported_roots(path):
             yield node.module.split(".")[0]
 
 
+def imported_modules(path):
+    """Módulos importados con su ruta completa, para reconocer `app.db`.
+
+    `from app import db` no dice `app.db` en `node.module`; el nombre del alias
+    sí, y sin él la guarda dejaría pasar esa forma de importar la capa de datos.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                yield alias.name
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            yield node.module
+            for alias in node.names:
+                yield f"{node.module}.{alias.name}"
+
+
+def test_la_guarda_reconoce_cualquier_forma_de_importar_la_capa_de_datos(
+    tmp_path,
+):
+    """Las tres formas de importar `app.db` se reconocen (ACO-025)."""
+    ejemplo = tmp_path / "ejemplo.py"
+    ejemplo.write_text(
+        "import app.db\nfrom app import db\nfrom app.db import base\n",
+        encoding="utf-8",
+    )
+    modulos = list(imported_modules(ejemplo))
+    assert "app.db" in modulos
+    assert "app.db.base" in modulos
+
+
 def test_app_does_not_import_persistence_clients():
+    """El camino de la petición no persiste.
+
+    `app/db` es la capa de datos de ACO-038 y sí importa SQLAlchemy; el resto
+    de la aplicación no importa ningún cliente de persistencia ni la propia
+    capa de datos, así que atender una petición sigue sin escribir en ningún
+    sitio (ACO-025, T-03, T-04 y T-13).
+    """
     app_dir = Path(__file__).resolve().parents[2] / "app"
-    offenders = [
-        f"{path.relative_to(app_dir)}: {module}"
-        for path in app_dir.rglob("*.py")
-        for module in imported_roots(path)
-        if module in PERSISTENCE_MODULES
-    ]
+    data_layer = app_dir / "db"
+    offenders = []
+    for path in app_dir.rglob("*.py"):
+        if data_layer in path.parents:
+            continue
+        name = path.relative_to(app_dir)
+        offenders.extend(
+            f"{name}: {module}"
+            for module in imported_roots(path)
+            if module in PERSISTENCE_MODULES
+        )
+        if any(
+            module == "app.db" or module.startswith("app.db.")
+            for module in imported_modules(path)
+        ):
+            offenders.append(f"{name}: app.db")
 
     assert offenders == []

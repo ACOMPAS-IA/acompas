@@ -180,8 +180,14 @@ issue = 204
 [[aco]]
 id = "037"
 sprint = "S2"
-estado = "en curso"
+estado = "hecho"
 issue = 221
+
+[[aco]]
+id = "038"
+sprint = "S2"
+estado = "en curso"
+issue = 219
 
 [[aco]]
 id = "041"
@@ -212,3 +218,9 @@ id = "053"
 sprint = "S2"
 estado = "pendiente"
 issue = 186
+
+[[aco]]
+id = "057"
+sprint = "S2"
+estado = "pendiente"
+issue = 225
