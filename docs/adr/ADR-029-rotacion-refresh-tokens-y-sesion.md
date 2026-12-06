@@ -18,7 +18,7 @@ El contexto previsto para diciembre cambia: la demo deja de ser local y prevé u
 
 Estado del repositorio en el momento de redactar este ADR: el realm importado fija `accessTokenLifespan = 300`, `ssoSessionIdleTimeout = 1800` y `ssoSessionMaxLifespan = 36000`, y no activa `revokeRefreshToken` ni fija `refreshTokenMaxReuse`; el cliente OIDC guarda `userStore` y `stateStore` en `sessionStorage`. El criterio anterior de ACO-053 decía que «el refresh token no queda en un almacenamiento inseguro», que no se puede cumplir sin un BFF; la misma PR lo reescribe con lo que fija este ADR.
 
-La decisión no depende de que el VPS esté contratado: la rotación se puede implementar y probar en local. La condición de la CSP sí depende de ACO-054, que aún no tiene ficha; el punto 6 fija el mínimo verificable y quién confirma el gate. El supuesto de que en diciembre haya usuarios reales y de que el VPS esté listo sigue siendo lo que el revisor debe comprobar.
+La decisión no depende de que el VPS esté contratado: la rotación se puede implementar y probar en local. La condición de la CSP sí depende de ACO-054, que aún no tiene ficha; el punto 6 fija la condición y el gate, y la política concreta se aprueba en su propio ADR o decisión conjunta. El supuesto de que en diciembre haya usuarios reales y de que el VPS esté listo sigue siendo lo que el revisor debe comprobar.
 
 ## Decisión
 
@@ -34,7 +34,7 @@ La decisión no depende de que el VPS esté contratado: la rotación se puede im
 
 **5. El refresh token vive solo en `sessionStorage`.** Se mantiene ACO-018 P4: `userStore` y `stateStore` en `sessionStorage`, nada en `localStorage`, cookies ni servidor. `sessionStorage` es accesible desde JavaScript, así que un XSS puede leer el refresh token; es un riesgo aceptado, no una garantía. La rotación reduce el daño de un token robado, pero no lo elimina: un access token robado sigue valiendo como máximo 5 minutos. La rotación no impide que un XSS use el token en el momento en que lo lee; limita su reutilización posterior. La CSP es la defensa principal, no la rotación. El criterio de almacenamiento de ACO-053 se lee así: «el refresh token se guarda solo en `sessionStorage` (ACO-018 P4), con el riesgo de XSS aceptado y documentado, y la CSP de ACO-054 es condición antes de usuarios reales».
 
-**6. La CSP de ACO-054 es condición antes de usuarios reales.** La CSP es la defensa principal frente al XSS que puede leer el refresh token; la rotación es una reducción del daño, no la defensa principal. No hay usuarios reales sin la CSP operativa. La ficha de ACO-054 debe definir el mínimo verificable —cabecera aplicada, directivas y prueba de regresión— y su revisión debe confirmarlo; la revisión de ACO-056 confirma que la demo no usa usuarios reales sin esa confirmación. Las directivas exactas y cualquier excepción se fijan en la ficha de ACO-054. ACO-054 debe tener ficha antes de ejecutar la parte de CSP y antes de permitir usuarios reales. Como ACO-056 depende de ACO-054, la condición alcanza a la demo de diciembre.
+**6. La CSP de ACO-054 es condición antes de usuarios reales.** La CSP es la defensa principal frente al XSS que puede leer el refresh token; la rotación es una reducción del daño, no la defensa principal. No hay usuarios reales sin la CSP operativa. La política concreta —el mínimo verificable, las directivas y las excepciones— es una decisión de seguridad aparte: se aprueba en su propio ADR o decisión conjunta antes de que ACO-054 la implemente, y ACO-054 ejecuta solo lo aprobado, sin decidirlo en su ficha. El gate lo confirman la revisión de ACO-054 —que implementa lo aprobado— y la de ACO-056 —que la demo no usa usuarios reales sin esa confirmación—. Como ACO-056 depende de ACO-054, la condición alcanza a la demo de diciembre.
 
 ## Alternativas consideradas
 
@@ -42,7 +42,7 @@ La decisión no depende de que el VPS esté contratado: la rotación se puede im
 - **`refreshTokenMaxReuse = 0` desde el primer día.** Descartada por ahora: con dos renovaciones simultáneas, la segunda usaría un token ya rotado y cerraría la sesión. #122 todavía no está probado. El valor 1 absorbe dos renovaciones, pero no sustituye la conservación del token más reciente; cuando #122 comparte la promesa y el cliente conserva ese token, se baja a 0.
 - **BFF con cookies `httpOnly`.** Es la defensa de fondo frente a XSS, pero añade un componente y cambia la arquitectura del cliente, el contrato con el backend y el despliegue. Es otra decisión y otro ACO; no entra en #73.
 - **Invalidar todas las sesiones al cambiar la contraseña.** No se decide aquí: si la prueba muestra que el refresh token anterior sobrevive, el caso se lleva a #73, que puede optar por invalidar todas las sesiones. Queda fuera de esta decisión.
-- **Fijar el mínimo de CSP en este ADR.** Descartada: es una decisión de seguridad que corresponde a la ficha de ACO-054 y a su revisión; el ADR fija la condición y el gate, no las directivas.
+- **Fijar el mínimo de CSP en este ADR.** Descartada: es una decisión de seguridad que necesita su propio ADR o decisión conjunta; este ADR fija la condición y el gate, no la política.
 - **Introspección del token en cada petición.** Descartada: cambia el contrato del backend, añade una llamada por petición y no es necesaria para los valores que fija este ADR. La validación stateless se mantiene.
 - **Acortar la sesión máxima o la inactividad.** Descartada: 10 horas cubren una jornada y el límite efectivo son los 30 minutos de inactividad. Acortar más no aporta protección proporcionada.
 - **Guardar el refresh token en `localStorage` o en cookies.** Descartada: `localStorage` persiste entre pestañas y sesiones, y las cookies exigen CSRF y un diseño que el cliente público no tiene. ACO-018 P4 fija `sessionStorage`.
@@ -55,7 +55,7 @@ La decisión no depende de que el VPS esté contratado: la rotación se puede im
 - **El logout no revoca el access token ya emitido.** El backend lo acepta hasta que expira, como máximo 5 minutos. Se acepta por escrito; la revocación inmediata exigiría introspección o un BFF, que quedan fuera.
 - **El cambio de contraseña puede dejar vivo el refresh token anterior.** No se acepta aquí: si la prueba lo confirma, ACO-053 se detiene y el caso se lleva a #73 antes de aceptar ese comportamiento.
 - **El riesgo de XSS sigue existiendo.** El refresh token está en `sessionStorage`; la rotación limita la reutilización posterior pero no impide que un XSS use el token mientras está vigente. La CSP es la defensa principal. No hay usuarios reales sin la CSP.
-- **La CSP tiene un gate y un vehículo.** La ficha de ACO-054 debe definir el mínimo verificable y la prueba de regresión; la revisión de ACO-054 confirma ambos y la de ACO-056, que la demo no usa usuarios reales sin esa confirmación. ACO-054 debe tener ficha antes de ejecutar la parte de CSP y antes de permitir usuarios reales. Las directivas exactas siguen en ACO-054.
+- **La CSP tiene un gate y un vehículo propio.** La política concreta se aprueba en su propio ADR o decisión conjunta antes de ACO-054; ACO-054 implementa solo lo aprobado y no lo decide en su ficha. La revisión de ACO-054 confirma la implementación y la de ACO-056, que la demo no usa usuarios reales sin ella. ACO-054 debe tener ficha antes de ejecutar la parte de CSP y antes de permitir usuarios reales.
 - **No hay dependencias nuevas.** La rotación y los valores se configuran en Keycloak; la promesa compartida se implementa con el cliente OIDC que ya está en el frontend.
 - **ADR-011 no se toca.** Este ADR rellena el hueco que ADR-011 dejó («valores de expiración de tokens»), no la sustituye. El flujo OIDC, los clientes y el resto del realm siguen en ADR-011 y ACO-012.
 - **El realm no distingue roles.** Los valores se aplican a pacientes y administradores; una duración distinta para un rol sería otra decisión.
@@ -67,7 +67,7 @@ La decisión no depende de que el VPS esté contratado: la rotación se puede im
 - **BFF con cookies `httpOnly`** y cualquier cambio del cliente que sustituya `sessionStorage`.
 - **Introspección del token en cada petición** y la revocación inmediata de access tokens ya emitidos.
 - **La implementación:** valores del realm, `docker-compose.yml`, `authService`, pruebas y documentación de logout y cambio de contraseña son de ACO-053 (#186), con #72 y #122.
-- **La CSP concreta:** el mínimo verificable, las directivas, las cabeceras y el despliegue son de la ficha de ACO-054 y su revisión; el ADR fija la condición y el gate.
+- **La política concreta de CSP:** el mínimo verificable, las directivas, las cabeceras y las excepciones se aprueban en su propio ADR o decisión conjunta; ACO-054 solo implementa lo aprobado. Este ADR fija la condición y el gate.
 - **La aceptación del riesgo si el refresh token anterior sobrevive al cambio de contraseña:** #73, si la prueba lo confirma.
 - **El flujo OIDC, los clientes y el resto de la configuración del realm:** ADR-011 y ACO-012.
 - **La lista negra de contraseñas y la política de contraseñas:** #72 y ACO-053.
@@ -77,7 +77,8 @@ La decisión no depende de que el VPS esté contratado: la rotación se puede im
 
 - **`docs/aco/ACO-053.md`**: el criterio de almacenamiento y el de revisión, corregidos en la misma PR; incluye la comprobación conjunta de `revokeRefreshToken` y `refreshTokenMaxReuse`, la distinción entre error transitorio y terminal y la condición de parada del cambio de contraseña.
 - **Plan de Trabajo §9, registro de ADR:** añadir ADR-029 en la próxima revisión de fuentes. La fila de seguimientos abierta por #192 («faltan los ADR desde el 019») ya tiene ese vehículo; este ADR no la duplica.
-- **Ficha de ACO-054:** debe existir antes de ejecutar la parte de CSP y antes de permitir usuarios reales, y debe definir el mínimo verificable y la prueba de regresión. ACO-054 aún no tiene ficha; la fila de seguimientos correspondiente lo recuerda.
+- **ADR o decisión conjunta de CSP:** debe aprobar el mínimo verificable, las directivas y las excepciones antes de ACO-054. No se abre en esta PR; se abre al planificar ACO-054.
+- **Ficha de ACO-054:** debe existir antes de ejecutar la parte de CSP y antes de permitir usuarios reales; implementa la política que apruebe su ADR o decisión conjunta y no la decide. ACO-054 aún no tiene ficha; la fila de seguimientos correspondiente lo recuerda.
 - **Issue #73:** si la prueba del cambio de contraseña muestra que el refresh token anterior sobrevive, se abre allí la decisión de aceptarlo o invalidar todas las sesiones.
 - **Revisión de ACO-056:** confirma que la demo no usa usuarios reales sin la confirmación de ACO-054.
 - **Documento Operativo Sprint 2 §6, fila de ACO-053:** la estimación puede moverse al entrar la rotación con #122; el ajuste lo firma la persona responsable.
