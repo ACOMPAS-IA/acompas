@@ -550,3 +550,56 @@ Instantánea de `acompas-fuentes`: `6bb7757`, comprobada con `sha256sum -c SHA25
 - `python3 scripts/seguimientos.py --check` sobre 53 filas: sin errores. Falla con una línea suelta, con una fila de seis columnas, con una fila repetida y con un fichero que no se llame `pr-<n>.md`, comprobado con casos de prueba temporales que no entran en el repositorio.
 - `python3 scripts/indice.py --check` sigue pasando.
 - Los SHA-256 del §2 del Plan de Trabajo y de la Estrategia son los de `6bb7757`, comprobados con `sha256sum -c SHA256SUMS`: 17/17; el resto de la tabla sigue en las versiones de la última pasada completa hasta la regeneración de #175.
+
+## Regeneración (modo B) — 6 de diciembre de 2026 (#175)
+
+Motivo: la pasada de fuentes del Sprint 2 (`acompas-fuentes#16`, `6bb7757`) dejó sin compilar cuatro documentos —Arquitectura del Sistema v0.11, Casos de Uso v0.8, Modelo E/R v0.11 y Wireframes MVP v0.7—, y el Documento Operativo Sprint 2 v0.5 cambió la planificación entera. La #175 compila las cinco fuentes y, además, los ADR-019 a ADR-028, que el arnés citaba solo hasta ADR-018. Es la primera pasada que regenera las nueve piezas a la vez desde el 13 de noviembre.
+
+### Fuentes e instantáneas
+
+| Fuente | Versión | SHA-256 |
+|---|---|---|
+| Arquitectura del Sistema | v0.11 | `b43a1673270e9f58cbe3be5d391184ca87d34ed7ea8032bbda9257d940c5aa41` |
+| Documento Operativo Sprint 2 | v0.5 | `19a7fbf8d9caae2d5f51d9fd84287a18a1b2ebf303bbaf6a2d22e4d450d52494` |
+| Casos de Uso | v0.8 | `e39f2015b2c0df6fdeb05f1a9adcf03890d4aed9e65e08dd0f5d170420b0e093` |
+| Modelo E/R | v0.11 | `7259b159aa7f6c405e80aaf66dca3c42dfee64383bda003edee7380183f37e95` |
+| Wireframes MVP | v0.7 | `163a0bbec8acc1327a1e8d4f3c2374151346c5767c916eeed00b802e8d6acfb0` |
+
+Instantánea de `acompas-fuentes`: `6bb7757` (1 de diciembre de 2026), comprobada con `sha256sum -c SHA256SUMS`: 17/17. `docs/adr/` está en `200bb2e` (ADR-001 a ADR-028) y `docs/aco/` en `e564afd` (35 fichas).
+
+### Piezas actualizadas
+
+| Pieza | Regenerada | Motivo (cruce con el MANIFIESTO §4) | Cambios principales |
+|---|---|---|---|
+| 01-PRODUCTO | Sí | Casos de Uso v0.8; ADR-028 | UC-08: clasificador previo, duda a favor del paciente, fallo que no bloquea y conversación sin documento desde el Sprint 3, solo con clasificador y topes; la columna «Fase» deja de estar abierta para el clasificador, que queda en ACO-042 |
+| 02-DOMINIO | Sí | Modelo E/R v0.11; ADR-021 a ADR-028 | Veinte entidades; `MOTIVO_SOLICITUD` y `MOTIVO_RESOLUCION` como catálogos cerrados; `AUDITORIA` sin `detalle` y con `ocurrido_en`, más `AUDITORIA_RETENCION`; `hash_texto_anonimizado` y `posiciones_validas`; `[MARCA_USUARIO]`; clasificador; secuencia de borrado corregida |
+| 03-REGLAS | Sí | Arquitectura v0.11 §2, §11 y §13; ADR-021 a ADR-028 | R-62 (sin textos libres y catálogos de motivos), R-63 (marca del Nivel 3), R-64 (clasificador), R-65 (auditoría) y R-66 (derecho al olvido); R-04, R-11, R-33, R-49 y R-54 ajustadas; nueve cuestiones de la Arquitectura §16 salen de la lista |
+| 04-INTERFAZ | Sí | Wireframes v0.7; ADR-021, ADR-023 y ADR-027 | Pantallas 8, 9 y 10 con selectores de lista cerrada y etiquetas redactadas para el paciente; formatos de entrada de la pantalla 3; `[MARCA_USUARIO]` en la pantalla 4 y revisión como puerta |
+| 05-DISEÑO | Sí | Arquitectura v0.11 §4, §8 y §13; ADR-021 a ADR-028 | Clasificador dentro del gateway y operación de conversación que clasifica; catálogos de motivos como componente; auditoría y olvido con dos tablas y copias a 30 días; OCR con PaddleOCR como sustituto y umbral de 0,60; entornos `ensayo` y `demo` |
+| 06-SEMILLA | Sí | ADR-021 | `MOTIVO_SOLICITUD` y `MOTIVO_RESOLUCION` nacen sin filas; los valores los fija la ficha de UC-23/UC-24 |
+| 07-INTERCAMBIO | Sí | Modelo E/R v0.11; ADR-021, ADR-022, ADR-024 a ADR-027 | Motivos como clave foránea, no texto libre; `AUDITORIA` y `AUDITORIA_RETENCION`; hash y posiciones del texto canónico; secuencia de borrado de doce pasos, con auditoría anonimizada y copias que rotan |
+| 08-PLAN | Sí | Documento Operativo Sprint 2 v0.5 §5, §6, §8, §9, §11 a §13 | Capacidad recalculada por días laborables (≈330 h, techo ≈264 h) y carga de ≈200 h (76 %); matriz cerrada de veinte filas, con ACO-033 a ACO-047 y ACO-053 a ACO-057; dependencias de ADR; recorte; fuera del sprint; estado de las fichas del Sprint 2 |
+| 09-TESTS | Sí | 03-REGLAS (R-62 a R-66) | T-47 (selectores de motivo), T-48 (clasificador), T-49 (marca), T-50 (auditoría) y T-51 (olvido); T-04 y T-10 ajustadas; trazabilidad inversa |
+| MANIFIESTO | Sí | Estrategia §3 y §4.2 | Versiones, hashes e instantánea de las cinco fuentes; ADR y fichas del commit; cuestiones abiertas y detenciones |
+| `AGENTS.md` | No | Sus fuentes (Plan de Trabajo §4, §8, §9 y §10; Estrategia §3 y §4.1) no cambian | — |
+
+### Cuestiones que se cierran y cuestiones nuevas
+
+Se cierran por las fuentes nuevas: el sprint del clasificador (§16 nº 1; ADR-028), el diseño del derecho al olvido (§16 nº 3; ADR-025), el modelo del registro de auditoría (§16 nº 4; ADR-024), el modelo de datos definitivo (§16 nº 5; ADR-022), la confianza del OCR y los umbrales (§16 nº 9; ADR-023), el diseño del Nivel 3 (§16 nº 10; ADR-027), el entorno de desarrollo (§16 nº 11; ADR-026), el motor de OCR definitivo (§16 nº 15; ADR-023), la contratación del VPS (§16 nº 17; ADR-026), la semántica de `posicion_inicio` y `posicion_fin` (ADR-022), los campos de texto libre de la solicitud de desbloqueo (ADR-021), los formatos de entrada (ADR-023), el registro del documento retenido en el Sprint 1 (T-10; ADR-024) y la matriz abierta del Sprint 2 (v0.5).
+
+Quedan nuevas o reformuladas: el valor concreto de los dos catálogos de motivos; el ámbito del principio «sin textos libres» (historial y «Anotar»); el momento en que se rellena `hash_texto_anonimizado`; la comprobación de si existe un requisito legal de retención distinto de seis meses; T-47 mientras no exista la ficha de UC-23/UC-24; el plan B y la fecha de la demo; y el diseño preparatorio del RAG. Las siete cuestiones que la Arquitectura §16 conserva (2, 6, 8, 12, 13, 14 y 16) siguen abiertas.
+
+### Hallazgos
+
+- **El Documento Operativo Sprint 2 v0.5 §9 sigue citando `docs/seguimientos.md`.** El Plan de Trabajo v0.16 lo sustituyó por `docs/seguimientos/`, con un fichero por PR, y la CI ejecuta `scripts/seguimientos.py --check`. Prevalece el Plan de Trabajo: 08-PLAN compila el directorio y R-59 no cambia. Se anota como fila del registro.
+- **La matriz v0.5 mantiene «ficha por ampliar» para ACO-034.** La ficha existe desde #188 y sus criterios se confirmaron en #208. 08-PLAN cita solo la dependencia (ADR-020) y no repite la nota. Se anota como fila del registro.
+- **El wireframe 4 y UC-05 conservan etiquetas que la Arquitectura no usa.** El wireframe escribe `[SANITARIO_1]` y UC-05, `[MÉDICO_1]`; la Arquitectura §4 fija `[SANITARIO_n]`. 04-INTERFAZ ya resolvía la discrepancia a favor de la Arquitectura y la v0.7 no la cambia. Sin efecto en las reglas.
+- **ADR-022 deja fuera el formato de entrada del Sprint 1** y **ADR-023 lo fija**: no hay contradicción, pero la cuestión de PD-07 que arrastraba el arnés se cierra con ADR-023 y desaparece de 04 y 07.
+- **La secuencia de borrado del Modelo E/R v0.10 contradecía a ADR-024.** El paso 9 borraba `AUDITORIA`; la v0.11 la anonimiza y ADR-025 ratifica la corrección. Las filas del registro de seguimientos que citaban la secuencia vieja se cierran con esta PR.
+
+### Verificación
+
+- `python3 scripts/indice.py --check` y `python3 scripts/seguimientos.py --check`: sin errores.
+- `sha256sum -c SHA256SUMS` en `~/projects/acompas-fuentes`: 17/17.
+- Los SHA-256 del §2 del MANIFIESTO son los de `6bb7757`; las versiones que no cambian (Plan de Proyecto v0.22, Plan de Trabajo v0.16, Documento Operativo Sprint 1 v0.7 y Estrategia v0.11) conservan su hash.
+- Cambian las nueve piezas, `MANIFIESTO.md`, `INFORME-GENERACION.md` y las filas del registro de seguimientos que esta pasada arregla. `AGENTS.md`, `docs/adr/`, `docs/aco/` y el código no cambian.

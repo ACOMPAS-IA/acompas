@@ -15,7 +15,7 @@ Qué es ACOMPAS: propósito, usuarios, alcance por fases, exclusiones y restricc
 
 ## Fuentes
 
-- **Normativas:** Plan de Proyecto (§1 Visión y principios, §2 Arquitectura técnica (resumen), §3 Equipo (actores externos), §4 Planificación y tiempos, §6 Gestión de riesgos (riesgos resueltos del mediador)).
+- **Normativas:** Plan de Proyecto (§1 Visión y principios, §2 Arquitectura técnica (resumen), §3 Equipo (actores externos), §4 Planificación y tiempos, §6 Gestión de riesgos (riesgos resueltos del mediador)); ADR-028 (clasificador de intención, a través de UC-08).
 - **Derivadas:** Casos de Uso (§1 Actores, §2 Casos de uso, §4 Planificación por sprint, que remite al Plan de Proyecto). Aportan detalle, pero no amplían el alcance.
 
 ## 1. Qué es ACOMPAS
@@ -70,6 +70,8 @@ Inventario de los casos de uso. La columna «Fase» de los Casos de Uso es orien
 | Panel del paciente | UC-17 Historial y documentos · UC-18 Gestionar documentos · UC-19 Evaluar calidad (oncólogo, F2) · UC-22 Preferencias del resumen |
 | Control de gasto | UC-23 Solicitar desbloqueo · UC-24 Aprobar o denegar desbloqueo |
 
+**Clasificador y conversación sin documento.** UC-08 incorpora un clasificador de intención previo a la llamada al LLM: la duda se resuelve a favor del paciente y, si el clasificador falla, la conversación sigue con el prompt como barrera *(UC-08)*. A partir del Sprint 3, y solo cuando existan el clasificador y los topes de gasto por paciente, el paciente podrá preguntar sin haber cargado ningún documento; en ese caso la respuesta se limita a explicar términos o conceptos médicos y nunca afirma nada sobre su caso *(UC-08)*.
+
 ## 5. Fases y alcance por sprint
 
 *(Plan de Proyecto §4)*
@@ -79,7 +81,7 @@ Inventario de los casos de uso. La columna «Fase» de los Casos de Uso es orien
 | Fase 0 (jun–sep 2026) | Bases técnicas, legales y humanas | Acuerdo con ACANPAN e infraestructura lista |
 | **S1 (sep–nov 2026)** | **Primera versión funcional: conversación con Claude sobre un informe oncológico sintético, con autenticación y anonimización básica** | **9 nov 2026: demo interna. Claude responde correctamente sobre un documento oncológico sintético** |
 | S2 (oct–dic 2026) | Anonimización completa y controles obligatorios (derecho al olvido y auditoría) antes de usar datos reales; prompt refinado; trabajo preparatorio del RAG | Demo ACANPAN 1 (dic 2026), con documentos reales por primera vez; plan B: documentos ya anonimizados externamente |
-| S3 (dic 2026–ene 2027) | Historial persistente (varias sesiones con título y tema), preguntas sugeridas, cita de fuente, panel básico; integración inicial del RAG | — |
+| S3 (dic 2026–ene 2027) | Historial persistente (varias sesiones con título y tema), preguntas sugeridas, cita de fuente, panel básico; conversación sin documento, solo cuando existan el clasificador y los topes; integración inicial del RAG *(UC-08)* | — |
 | S4 (ene–mar 2027) | Motor de contexto optimizado; RAG completo | Demo ACANPAN 2 (mar 2027) |
 | S5 (mar–abr 2027) | Resumen clínico exportable a PDF con preferencias editables; panel completo | — |
 | S6 (abr–jul 2027) | Integración completa; pruebas con 5–10 casos reales; cierre de la anonimización | MVP (15 jul 2027) |
@@ -103,5 +105,5 @@ Parada de verano: del 15 de julio al 1 de septiembre de cada año. *(Plan de Pro
 | Cuestión | Fuente |
 |---|---|
 | Tono del LLM (D9): pendiente de validar con pruebas sobre casos representativos. No debe tratarse como requisito cerrado. | Plan de Proyecto §1 |
-| La columna «Fase» de los casos de uso es orientativa; el sprint concreto de UC-08 (clasificador de intención) y de UC-23/24 (control de gasto) no lo fija la planificación del Plan de Proyecto. | Casos de Uso §2, §4; Arquitectura §16 nº 1 |
+| La columna «Fase» de los casos de uso es orientativa; el sprint concreto de UC-23/UC-24 (control de gasto) no lo fija la planificación del Plan de Proyecto. El clasificador de intención de UC-08 queda en el Sprint 2 con ACO-042. | Casos de Uso §2, §4; Arquitectura §8, §14 |
 | Calendario del RAG en S3–S4 (con qué corpus trabaja). | Arquitectura §16 nº 6 |
