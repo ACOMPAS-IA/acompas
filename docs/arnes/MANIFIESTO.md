@@ -78,7 +78,7 @@ Convención: en el cuerpo de cada pieza solo se citan sus fuentes. Lo que perten
 
 | Pieza | Fuentes normativas (secciones) | Fuentes derivadas u operativas (secciones) |
 |---|---|---|
-| `01-PRODUCTO.md` | Plan de Proyecto §1, §2, §3, §4, §6; ADR-028 (clasificador, a través de UC-08) | Casos de Uso §1, §2, §4 |
+| `01-PRODUCTO.md` | Plan de Proyecto §1, §2, §3, §4, §6 | Casos de Uso §1, §2, §4 |
 | `02-DOMINIO.md` | Arquitectura §4, §6, §7, §8, §9, §11, §16; ADR-001, 002, 003, 005, 006, 007, 009, 010, 011, 012, 013, 014, 017, 021, 022, 023, 024, 025, 026, 027, 028 | Casos de Uso §1–§3; Modelo E/R §1, §2, §3, §4; fichas ACO-022 y ACO-023 (qué fija cada una en la política y la numeración) |
 | `03-REGLAS.md` | ADR-001 a 028; Arquitectura §2, §3, §4, §5, §6, §8, §9, §10, §11, §13, §14, §15, §16; Plan de Proyecto §1, §2; Plan de Trabajo §2, §4, §5, §8, §9, §10 | Casos de Uso UC-05, UC-07, UC-09, UC-23, UC-24; Fichas ACO-012, 014, 015, 021, 022, 023, 024, 025, 028, 031, 051 |
 | `04-INTERFAZ.md` | Plan de Proyecto §1, §4, §6; Arquitectura §3, §4, §6, §7, §8, §9, §11, §14; ADR-012, ADR-013, ADR-021, ADR-023, ADR-027 | Casos de Uso UC-01, 03–06, 08–13, 17, 18, 20–24; Wireframes, pantallas 1–10 (incluidas 4b, 4c y la vista móvil); fichas ACO-017, ACO-031 y ACO-032 |

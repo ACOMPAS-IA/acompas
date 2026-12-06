@@ -15,7 +15,7 @@ Qué es ACOMPAS: propósito, usuarios, alcance por fases, exclusiones y restricc
 
 ## Fuentes
 
-- **Normativas:** Plan de Proyecto (§1 Visión y principios, §2 Arquitectura técnica (resumen), §3 Equipo (actores externos), §4 Planificación y tiempos, §6 Gestión de riesgos (riesgos resueltos del mediador)); ADR-028 (clasificador de intención, a través de UC-08).
+- **Normativas:** Plan de Proyecto (§1 Visión y principios, §2 Arquitectura técnica (resumen), §3 Equipo (actores externos), §4 Planificación y tiempos, §6 Gestión de riesgos (riesgos resueltos del mediador)).
 - **Derivadas:** Casos de Uso (§1 Actores, §2 Casos de uso, §4 Planificación por sprint, que remite al Plan de Proyecto). Aportan detalle, pero no amplían el alcance.
 
 ## 1. Qué es ACOMPAS
@@ -105,5 +105,5 @@ Parada de verano: del 15 de julio al 1 de septiembre de cada año. *(Plan de Pro
 | Cuestión | Fuente |
 |---|---|
 | Tono del LLM (D9): pendiente de validar con pruebas sobre casos representativos. No debe tratarse como requisito cerrado. | Plan de Proyecto §1 |
-| La columna «Fase» de los casos de uso es orientativa; el sprint concreto de UC-23/UC-24 (control de gasto) no lo fija la planificación del Plan de Proyecto. El clasificador de intención de UC-08 queda en el Sprint 2 con ACO-042. | Casos de Uso §2, §4; Arquitectura §8, §14 |
+| La columna «Fase» de los casos de uso es orientativa; el sprint concreto de UC-23/UC-24 (control de gasto) no lo fija la planificación del Plan de Proyecto. El clasificador de intención de UC-08 queda en el Sprint 2 con ACO-042. | Plan de Proyecto §4; Casos de Uso §2, §4 |
 | Calendario del RAG en S3–S4 (con qué corpus trabaja). | Arquitectura §16 nº 6 |
