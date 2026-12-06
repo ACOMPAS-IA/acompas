@@ -10,7 +10,7 @@ Conceptos del dominio, entidades, identificadores y relaciones. El agente lo usa
 
 - Las reglas de tratamiento: están en 03-REGLAS.
 - Los contratos de API: están en 07-INTERCAMBIO.
-- El DDL ni las migraciones: el modelo relacional definitivo es una cuestión abierta.
+- El DDL ni las migraciones: el modelo relacional definitivo lo fija ADR-022 y su implementación es de ACO-038; aquí constan las entidades, sus campos y sus relaciones.
 - El diagrama E/R: consúltalo en el Modelo E/R.
 
 ## Fuentes

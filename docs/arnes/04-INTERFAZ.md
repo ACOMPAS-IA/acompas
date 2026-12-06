@@ -68,4 +68,4 @@ La columna «Sprint» sale del Plan de Proyecto §4 y de la Arquitectura §14. C
 | Texto de los avisos al paciente de las pantallas 4b y 4c. Los wireframes v0.7 recogen un texto, pero ADR-013 deja fuera de su decisión el literal de los avisos. | ADR-013 (Fuera de esta decisión); Wireframes 4b, 4c |
 | Formato exacto del nombre genérico. El wireframe muestra «Analítica · 12 jun 2026», pero ADR-012 deja abiertos el algoritmo del hash y el formato. | ADR-012 (Fuera de esta decisión); Wireframes 2, 3, 4 y 5 |
 | Valores concretos de `MOTIVO_SOLICITUD` y `MOTIVO_RESOLUCION`: los fija la ficha de UC-23/UC-24; hasta entonces el selector se muestra cerrado y sin valores. | ADR-021; Wireframes 8, 9 y 10 |
-| Interfaz de la solicitud de borrado (aparece en el menú del wireframe 2, sin pantalla). Su diseño está abierto. | Wireframes, pantalla 2; Arquitectura §16 nº 3 |
+| Interfaz de la solicitud de borrado (aparece en el menú del wireframe 2, sin pantalla). Su diseño está abierto. | Wireframes, pantalla 2; ADR-025 (Fuera de esta decisión) |
