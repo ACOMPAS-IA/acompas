@@ -351,6 +351,7 @@ pasan correctamente y que el entorno Docker se inicia sin errores.
 - **Miguel Martínez** — Fundador y responsable del proyecto.
 - **Javier Pérez** — Consultor técnico y acompañamiento al equipo.
 - **Luis del Olmo** — IA y procesamiento del lenguaje natural.
+- **Candela Prieto** — Recuperación de información y RAG.
 
 Buscamos ampliar nuestro equipo técnico de voluntarios, sobre todo en
 backend y frontend. Si estás interesado en colaborar, ponte en contacto

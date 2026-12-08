@@ -347,6 +347,7 @@ the Docker environment starts correctly.
 - **Miguel Martínez** — Founder and project lead.
 - **Javier Pérez** — Technical advisor and team support.
 - **Luis del Olmo** — AI and natural language processing.
+- **Candela Prieto** — Information retrieval and RAG.
 
 We are looking to grow our team of technical volunteers, especially in
 backend and frontend. If you are interested in contributing, please
