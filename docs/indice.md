@@ -45,6 +45,7 @@
 | — | 033 | Tests E2E | S2 | traspasado | [ACO-033](aco/ACO-033.md) | [#38](https://github.com/ACOMPAS-IA/acompas/issues/38) |
 | — | 034 | Imagen del backend con PyTorch en CPU y modelos precargados | S2 | hecho | [ACO-034](aco/ACO-034.md) | [#159](https://github.com/ACOMPAS-IA/acompas/issues/159) |
 | — | 035 | OCR local y Nivel 2: validación reforzada de entidades y documento ilegible | S2 | hecho | [ACO-035](aco/ACO-035.md) | [#204](https://github.com/ACOMPAS-IA/acompas/issues/204) |
+| — | 037 | Métricas de cobertura de la anonimización | S2 | hecho | [ACO-037](aco/ACO-037.md) | [#221](https://github.com/ACOMPAS-IA/acompas/issues/221) |
 | — | 038 | Modelo de datos definitivo: UUID y `ETIQUETA_ANONIMIZACION` | S2 | hecho | [ACO-038](aco/ACO-038.md) | [#219](https://github.com/ACOMPAS-IA/acompas/issues/219) |
 | — | 039 | Auditoría de accesos y operaciones sensibles | S2 | en curso | [ACO-039](aco/ACO-039.md) | [#205](https://github.com/ACOMPAS-IA/acompas/issues/205) |
 | — | 040 | Borrado por documento y derecho al olvido | S2 | en curso | [ACO-040](aco/ACO-040.md) | [#206](https://github.com/ACOMPAS-IA/acompas/issues/206) |

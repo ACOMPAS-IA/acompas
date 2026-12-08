@@ -143,16 +143,24 @@ describe('ValidationResultPage', () => {
 
     expect(screen.getByRole('button', { name: CONTINUE_LABEL })).toBeDefined()
     expect(screen.queryByText(TOO_LONG_TEXT)).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Probar con otro documento' }),
+    ).toBeNull()
   })
 
-  it('avisa y no ofrece continuar con 30 001 puntos de código', () => {
-    const { container } = renderPage({
+  it('avisa y ofrece volver a subir con 30 001 puntos de código', () => {
+    const { container, onRestart } = renderPage({
       ...VALID,
       anonymized_text: OVER_LIMIT_TEXT,
     })
 
     expect(screen.getByText(TOO_LONG_TEXT)).toBeDefined()
     expect(screen.queryByRole('button', { name: CONTINUE_LABEL })).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Probar con otro documento' }),
+    )
+    expect(onRestart).toHaveBeenCalledTimes(1)
 
     // El resto del resultado sigue visible (ACO-032, sección 8.4).
     expect(

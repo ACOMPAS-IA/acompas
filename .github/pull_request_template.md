@@ -28,11 +28,11 @@ fila del registro de seguimientos, o el motivo por el que no hay nada que hacer.
 | ADVERTENCIA | — | — |
 
 <!--
-Destino: `#123`, `ADR-021`, `ficha ACO-058`, `fila en docs/seguimientos.md`, o
+Destino: `#123`, `ADR-021`, `ficha ACO-058`, `fila en docs/seguimientos/pr-<n>.md`, o
 `— (sin acción: motivo)`.
 
 Un hallazgo o una advertencia sin decisión propia no abre Issue: va como fila en
-`docs/seguimientos.md`, en la misma PR que lo encuentra. Abren Issue el bloqueo,
+`docs/seguimientos/pr-<n>.md`, el fichero de la PR que lo encuentra, en la misma PR. Abren Issue el bloqueo,
 lo que queda fuera de alcance y el hallazgo o la advertencia que exijan una
 decisión (Plan de Trabajo §4).
 
