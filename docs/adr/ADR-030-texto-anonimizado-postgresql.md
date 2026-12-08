@@ -10,13 +10,14 @@ Relacionados: ADR-005 (el original no se persiste), ADR-007 (PostgreSQL es la ú
 
 ## Contexto
 
-ADR-022 §2 ancla las posiciones de `ETIQUETA_ANONIMIZACION` al **texto canónico del documento anonimizado** y §4 exige guardarlo de forma estable, con su hash, porque una segunda extracción puede dar otro texto e invalidar todas las posiciones. Lo que ADR-022 no decidió es **dónde** se guarda: su §2 lo sitúa en `DOCUMENTO.ruta_almacen` sin decidir la tecnología, su «Fuera de esta decisión» remite el almacenamiento a la Arquitectura §16 nº 2 y a ADR-010, y el arnés recoge la cuestión como abierta.
+ADR-022 §2 ancla las posiciones de `ETIQUETA_ANONIMIZACION` al **texto canónico del documento anonimizado** y §4 exige guardarlo de forma estable, con su hash, porque una segunda extracción puede dar otro texto e invalidar todas las posiciones. Lo que ADR-022 no decidió es **dónde** se guarda: su §2 lo sitúa en `DOCUMENTO.ruta_almacen` sin decidir la tecnología, su «Fuera de esta decisión» remite el «almacenamiento de objetos» a la Arquitectura §16 nº 2 y a ADR-010, y el arnés recoge la cuestión como abierta.
 
-Tres decisiones aprobadas esperaban a esta:
+Cuatro decisiones aprobadas esperaban a esta:
 
 - **ADR-026 §7** deja «dónde se guarda y con qué tecnología» el anonimizado para §16 nº 2, y coloca el de la demo en un volumen efímero que se borra con el entorno.
 - **ADR-024 §5** admite que la operación y el evento de auditoría compartan transacción, pero exceptúa el borrado del documento anonimizado mientras su almacenamiento siga abierto.
-- **ADR-025 §5** verifica que el «artefacto almacenado del anonimizado» está ausente «sea cual sea el soporte, que sigue sin decidirse»; **ADR-027 §11** remite también el dónde a §16 nº 2.
+- **ADR-025 §5** verifica que el «artefacto almacenado del anonimizado» está ausente «sea cual sea el soporte, que sigue sin decidirse».
+- **ADR-027 §11** remite también a §16 nº 2 el dónde se guarda el anonimizado, al hablar de la copia que puede contener el dato escapado.
 
 La issue #241 propuso un **volumen de ficheros**: un fichero por documento nombrado por el UUID del documento, escritura en temporal con sincronización y renombrado, un trabajo que busca ficheros sin fila y una alerta de ocupación del volumen. En la revisión, Luis objetó el punto 1 y propuso guardar el texto **en PostgreSQL, en la propia fila `DOCUMENTO`**. La objeción se aceptó el 8 de diciembre.
 
@@ -31,7 +32,7 @@ Los hechos que inclinan la decisión:
 
 ## Decisión
 
-**1. Soporte: PostgreSQL, en la fila del documento.** El texto canónico del anonimizado se guarda en `DOCUMENTO.texto_anonimizado`, una columna de texto `NOT NULL`, en la misma fila del documento. `ruta_almacen` se retira en la migración de ACO-043. No hay volumen de ficheros, ni ruta, ni fichero por documento.
+**1. Soporte: PostgreSQL, en la fila del documento.** El texto canónico del anonimizado se guarda en `DOCUMENTO.texto_anonimizado`, una columna `TEXT NOT NULL`, en la misma fila del documento. `ruta_almacen` se retira en la migración de ACO-043. No hay volumen de ficheros, ni ruta, ni fichero por documento.
 
 **2. Qué se guarda.** El texto canónico de ADR-022 §2: la representación textual del documento anonimizado sobre la que se anclan las posiciones, sin normalización Unicode posterior. No es el documento original, que no se persiste (ADR-005, ADR-012), ni una copia nueva: es el mismo texto que el paciente revisa y marca en el Nivel 3 (ADR-027). Se guarda una fila por documento y no hay identificador del paciente en ninguna ruta, porque no hay ruta.
 
@@ -41,11 +42,11 @@ Los hechos que inclinan la decisión:
 
 **5. Copias y cifrado.** El texto queda cubierto por las copias de la base de datos (ADR-026 §8: diarias, fuera del servidor, retención rotatoria de 30 días) y por el cifrado en reposo del disco del VPS (ACO-054; R-11). La operación de borrado no toca las copias: rotan solas, y la supresión las alcanza en 30 días como máximo, que es lo que se le puede decir al paciente. La garantía de «al marcar se sobrescribe sin conservar versiones» (ADR-027 §11) es **lógica, no física**: PostgreSQL puede conservar la versión anterior en tuplas muertas, WAL y copias hasta el VACUUM y la rotación. Este ADR no promete borrado físico inmediato; el disco cifrado y la rotación acotan la exposición.
 
-**6. Entornos.** El entorno `ensayo` persiste su base con datos sintéticos (ADR-008) y se da de baja con sus volúmenes antes de la demo (ADR-026 §4); el texto, que vive en esa base, se va con ellos. La `demo` se levanta con la base vacía. Si algún día la demo usa documentos reales, se aplican las salvaguardas de ADR-008 y se da de baja igual, con sus volúmenes.
+**6. Entornos.** El entorno `ensayo` persiste su base con datos sintéticos (ADR-008) y se da de baja con sus volúmenes antes de la demo (ADR-026 §4); el texto, que vive en esa base, se va con ellos. La `demo` se levanta con la base vacía. Si algún día la demo usa documentos reales, se aplican las salvaguardas de ADR-008 y se da de baja de la misma forma, con sus volúmenes.
 
 **7. Sin componentes nuevos.** No se añade una segunda base de datos (ADR-007) ni almacenamiento de objetos (ADR-010): el único artefacto que podía pedirlo era el texto anonimizado. El texto vive en la misma PostgreSQL que el resto del modelo.
 
-**8. Delegación a ACO-043.** ACO-043 decide el tipo, los detalles de la migración y la estrategia de carga de las consultas que no necesitan el texto (columnas explícitas o `deferred`). No puede cambiar el soporte, la forma —una columna en `DOCUMENTO`—, el cifrado ni el borrado transaccional. ACO-054 garantiza el cifrado y las copias del disco de la base.
+**8. Delegación a ACO-043.** ACO-043 decide los detalles de la migración y la estrategia de carga de las consultas que no necesitan el texto (columnas explícitas o `deferred`). No puede cambiar el soporte, la forma —una columna en `DOCUMENTO`—, el cifrado ni el borrado transaccional. ACO-054 garantiza el cifrado y las copias del disco de la base.
 
 **9. Relación con ADR-022, ADR-024, ADR-025, ADR-026 y ADR-027.** Este ADR **no sustituye** ninguno: cierra lo que dejaron abierto. Actualiza la referencia de ADR-022 §2 a `ruta_almacen` —el texto canónico se guarda ahora en `DOCUMENTO.texto_anonimizado`—, la excepción de ADR-024 §5 al borrado transaccional, la comprobación del artefacto de ADR-025 §5, la disposición de ADR-026 §7 para la demo y el remate de ADR-027 §11 sobre dónde se guarda. No se editan los ficheros aprobados: queda dicho aquí qué frase cambia.
 
@@ -68,7 +69,7 @@ Los hechos que inclinan la decisión:
 - **La Arquitectura §16 nº 2 se cierra:** no hay almacenamiento de objetos y el texto anonimizado va en PostgreSQL.
 - **El arnés** (`02-DOMINIO`, `05-DISEÑO`, `07-INTERCAMBIO`) se regenera después de las fuentes; la cuestión abierta «Almacenamiento del documento anonimizado (tecnología de `ruta_almacen`)» desaparece.
 - **El Plan de Trabajo §9** incorpora la fila de ADR-030 en el registro; la tabla de la v0.16 llega a ADR-028.
-- **La demo del 21** no cambia: va con el plan B y no pasa por ACO-043.
+- **La demo del lunes 21** no cambia: va con el plan B y no pasa por ACO-043.
 
 ## Fuera de esta decisión
 
@@ -78,7 +79,7 @@ Los hechos que inclinan la decisión:
 - El marcado del Nivel 3 y la sustitución del tramo (ADR-027).
 - El modelo del registro de auditoría (ADR-024).
 - Qué se conserva del documento original (ADR-005, ADR-012).
-- El tipo exacto de la columna y la migración: ACO-043, dentro de la delegación del punto 8.
+- La migración concreta y la carga de las consultas: ACO-043, dentro de la delegación del punto 8.
 - La ficha de ACO-043 y su estimación: su PR.
 
 ## Documentos afectados
