@@ -89,6 +89,40 @@ To keep Linux line breaks (LF) and avoid conversion issues to the Windows format
 git config --global core.autocrlf input
 ```
 
+### SSH keys
+
+Cloning uses SSH, and **each person uses their own key**, registered in their
+GitHub account. The organization key (`ACOMPAS-IA`) is reserved for the
+deploying machine, not for laptops (decision #211).
+
+Before cloning, check which account GitHub sees:
+
+```bash
+ssh -T git@github.com
+```
+
+The expected greeting contains **your** username:
+
+```
+Hi <user>! You've successfully authenticated, but GitHub does not provide shell access.
+```
+
+If the greeting shows a different account, the key your machine offers is not
+yours: register yours at <https://github.com/settings/keys>. If you get
+`Permission denied (publickey)`, the key is either not loaded or not registered:
+
+- `ssh-add -l` lists the keys loaded in the agent. If yours is missing, load it
+  with `ssh-add ~/.ssh/id_ed25519` (or the path to your key).
+- Check that the key appears in your GitHub account's keys.
+
+If you prefer not to use SSH and have the GitHub CLI (`gh`), clone over HTTPS
+and let it authenticate:
+
+```bash
+gh auth login --hostname github.com --git-protocol https
+gh auth setup-git
+```
+
 ### First setup
 
 Clone the repository and enter the project directory:

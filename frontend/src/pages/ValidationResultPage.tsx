@@ -147,7 +147,16 @@ export function ValidationResultPage({
               Continuar a la conversación
             </button>
           ) : (
-            <p className="result__text">{TOO_LONG_TEXT}</p>
+            <>
+              <p className="result__text">{TOO_LONG_TEXT}</p>
+              <button
+                type="button"
+                className="result__button"
+                onClick={onRestart}
+              >
+                Probar con otro documento
+              </button>
+            </>
           )}
         </>
       )}

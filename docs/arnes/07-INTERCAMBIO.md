@@ -13,7 +13,7 @@ Contratos entre módulos, APIs y datos que se necesitan para integrar. Solo reco
 
 ## Fuentes
 
-- **Normativas:** Arquitectura del Sistema (§3, §4, §5, §6, §8, §11, §13, §16); ADR-001, ADR-003, ADR-004, ADR-005, ADR-006, ADR-009, ADR-011, ADR-012, ADR-013, ADR-014, ADR-015, ADR-016, ADR-017 y ADR-018.
+- **Normativas:** Arquitectura del Sistema (§3, §4, §5, §6, §8, §11, §13, §16); ADR-001, ADR-003, ADR-004, ADR-005, ADR-006, ADR-009, ADR-011, ADR-012, ADR-013, ADR-014, ADR-015, ADR-016, ADR-017, ADR-018, ADR-021, ADR-022, ADR-024, ADR-025, ADR-026 y ADR-027.
 - **Derivadas:** Modelo E/R (§2, §3, §4); Casos de Uso (UC-03, UC-07, UC-09); Fichas ACO-012, 014, 015, 019, 020, 021, 023, 024, 025, 027, 028, 030, 032 y 051.
 
 ## 1. Contratos transversales (definidos)
@@ -56,10 +56,12 @@ Los puntos de entrega entre personas y el orden en que deben acordarse estos con
 
 *(Modelo E/R; detalle en 02-DOMINIO)*
 
-- **DOCUMENTO:** nombre genérico, `ruta_almacen` del anonimizado, `hash_fichero` único por paciente, `estado_anon` (`pendiente` o `validado`) y `confianza_automatica`. *(ADR-005, ADR-012; Modelo E/R)* Un documento retenido no se guarda: solo deja un registro de auditoría sin contenido ni nombre del fichero (fecha, tipo de documento, motivo) *(ADR-013)*.
-- **ETIQUETA_ANONIMIZACION:** `numero` por documento, `tipo_entidad` con los códigos del Modelo E/R, `fuente` ∈ {`presidio`, `paciente`}, `confirmada`; sin valor original. *(ADR-003, ADR-012)*
-- **SOLICITUD_DESBLOQUEO_CREDITO:** `motivo` (texto libre, opcional, lo escribe el paciente) y `motivo_resolucion` (texto libre; obligatorio al denegar y opcional al aprobar); el paciente ve el motivo de la resolución en el detalle de su solicitud. *(Modelo E/R; Wireframes 8 y 9)* No hay límite, validación ni anonimización definidos para esos textos (ver Cuestiones abiertas).
-- **Derecho al olvido:** secuencia de borrado de referencia *(Modelo E/R §4; UC-07; ADR-001)*: MENSAJE → SESION → ETIQUETA_ANONIMIZACION → DOCUMENTO (y su anonimizado) → PREFERENCIA_RESUMEN → CONSUMO_LLM → SOLICITUD_DESBLOQUEO_CREDITO → CREDITO_PACIENTE → AUDITORIA del paciente → PACIENTE.activo = false → cuenta en Keycloak (Admin API) → evento final en AUDITORIA.
+- **DOCUMENTO:** nombre genérico, `ruta_almacen` del anonimizado, `hash_fichero` único por paciente, `hash_texto_anonimizado` (control de integridad de las posiciones), `posiciones_validas`, `estado_anon` (`pendiente` o `validado`) y `confianza_automatica`. *(ADR-005, ADR-012, ADR-022; Modelo E/R)* El texto canónico es la representación textual del anonimizado que guarda `ruta_almacen`; si su hash no coincide, el documento no se usa y las marcas se descartan. Un documento retenido no se guarda: solo deja un registro en `AUDITORIA_RETENCION`, sin contenido ni nombre del fichero (fecha, tipo de documento, motivo `baja_confianza`) *(ADR-013, ADR-024)*.
+- **ETIQUETA_ANONIMIZACION:** `numero` por documento, `tipo_entidad` con los códigos del Modelo E/R (incluido `'MARCA_USUARIO'`), `fuente` ∈ {`presidio`, `paciente`}, `confirmada` (false en las marcas manuales) y `posicion_inicio`/`posicion_fin` `NOT NULL`, ancladas al texto canónico del anonimizado en `[inicio, fin)`, base 0 y en puntos de código; sin valor original. *(ADR-003, ADR-012, ADR-022, ADR-027)*
+- **MOTIVO_SOLICITUD y MOTIVO_RESOLUCION:** dos catálogos cerrados y separados. La solicitud guarda claves foráneas a ellos; los valores los fija la ficha de UC-23/UC-24. *(ADR-021; Wireframes 8, 9 y 10)*
+- **SOLICITUD_DESBLOQUEO_CREDITO:** `motivo` (UUID FK a `MOTIVO_SOLICITUD`, opcional) y `motivo_resolucion` (UUID FK a `MOTIVO_RESOLUCION`; obligatorio al denegar y opcional al aprobar); el paciente ve la etiqueta del motivo de la resolución en el detalle de su solicitud. No hay texto libre en ninguna de las dos columnas. *(ADR-021; Modelo E/R; Wireframes 8 y 9)*
+- **AUDITORIA y AUDITORIA_RETENCION:** cinco eventos en dos tablas, con lista cerrada y sin texto libre. `AUDITORIA` guarda `documento_cargado`, `documento_borrado`, `historial_consultado` y `cuenta_borrada`, con `ocurrido_en` TIMESTAMPTZ; `AUDITORIA_RETENCION` guarda `documento_retenido` con fecha, tipo de documento y `motivo = baja_confianza`, sin paciente, actor, IP ni entidad. Retención de seis meses; la aplicación solo inserta y las funciones de purga y anonimización tienen privilegio propio. *(ADR-024; Modelo E/R)*
+- **Derecho al olvido:** secuencia de borrado de referencia *(Modelo E/R §4; UC-07; ADR-025)*: MENSAJE → SESION → por cada documento, ETIQUETA_ANONIMIZACION y artefacto almacenado, y después DOCUMENTO (con `hash_fichero` y `hash_texto_anonimizado`) → PREFERENCIA_RESUMEN → CONSUMO_LLM → SOLICITUD_DESBLOQUEO_CREDITO → CREDITO_PACIENTE → **no borrar AUDITORIA: anonimizarla** → PACIENTE.activo = false → cuenta en Keycloak (Admin API) → evento final en AUDITORIA → anonimizar las filas de AUDITORIA del UUID, incluida la del evento final. Las copias rotan solas y la supresión las alcanza en 30 días como máximo *(ADR-026)*.
 
 ## 5. Sistemas externos
 
@@ -78,9 +80,8 @@ Los puntos de entrega entre personas y el orden en que deben acordarse estos con
 | Contrato de la API de conversación entre el cliente (019) y la conversación (030), y entre la API de anonimización (024) y la conversación: deben acordarse antes de 032 y no están definidos en ninguna fuente | ACO-019; ACO-032; Documento Operativo §11 |
 | Texto de los avisos al paciente (documento retenido e ilegible) | ADR-013 (Fuera de esta decisión) |
 | Lista concreta de reconocedores, filtros de falsos positivos y términos permitidos | ADR-013 (Fuera de esta decisión); ACO-022; ACO-023 |
-| Nombre exacto de la etiqueta genérica de persona y catálogo de etiquetas (TIPO_ETIQUETA) y de `tipo_entidad` | ADR-013 (Fuera de esta decisión); Modelo E/R |
-| Formatos de entrada del Sprint 1 (texto frente a PDF o imagen) | ACO-020; ACO-051 P1; Wireframes, pantalla 3 |
-| Contenido y límites de los campos de texto libre `motivo` y `motivo_resolucion`: pueden contener datos identificativos y ninguna fuente fija validación, límite ni anonimización | Modelo E/R (SOLICITUD_DESBLOQUEO_CREDITO); Wireframes 8 y 9 |
+| Nombre exacto de la etiqueta genérica de persona y catálogo de etiquetas (TIPO_ETIQUETA) y de `tipo_entidad`, salvo `[MARCA_USUARIO]` | ADR-013 (Fuera de esta decisión); ADR-027; Modelo E/R |
 | Claims y expiración del JWT | ADR-011 (Fuera de esta decisión) |
-| Semántica de posicion_inicio y posicion_fin | Modelo E/R |
-| Diseño definitivo del derecho al olvido y del registro de auditoría | Arquitectura §16 nº 3–4 |
+| Valores concretos de `MOTIVO_SOLICITUD` y `MOTIVO_RESOLUCION`: los fija la ficha de UC-23/UC-24 | ADR-021; Wireframes 8, 9 y 10 |
+| Momento en que se rellena `hash_texto_anonimizado`, que es `NOT NULL` mientras `estado_anon` solo distingue `pendiente` y `validado` | Modelo E/R (DOCUMENTO); ADR-022 |
+| Comprobación de si existe un requisito legal de retención distinto de seis meses; la hace la persona responsable de ACO-039 antes de implementar las tablas | ADR-024 |
