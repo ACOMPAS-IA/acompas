@@ -89,9 +89,9 @@ Un riesgo o una suposición con la que el agente sigue adelante porque puede cum
 
 ### El registro de seguimientos
 
-Un hallazgo o una advertencia **sin decisión propia** no abre Issue: se anota como fila en `docs/seguimientos.md`, en la misma PR que lo encuentra, y anotar la fila no amplía el alcance de la ficha. Abren Issue el bloqueo, lo que queda fuera de alcance y el hallazgo o la advertencia que exijan una decisión.
+Un hallazgo o una advertencia **sin decisión propia** no abre Issue: se anota como fila en el fichero de la PR que lo encuentra, en `docs/seguimientos/` (`pr-<n>.md`), y anotar la fila no amplía el alcance de la ficha. Abren Issue el bloqueo, lo que queda fuera de alcance y el hallazgo o la advertencia que exijan una decisión.
 
-La fila nace `abierta`, pasa a `en PR` cuando existe la PR que la arregla y a `cerrada` cuando esa PR entra en `main`. No se borra: se queda con la PR que la cerró. El registro es un solo fichero y no se parte por sprints; cada fila lleva el sprint en que nació. Si el hallazgo aparece en una PR de otro repositorio, la fila va en la PR de `acompas` que encargó el cambio; si esa PR ya está mergeada, la PR de origen la escribe en su cuerpo y entra en la primera PR de `acompas` posterior. *(Plan de Trabajo §4; Estrategia §3, cuarta regla)*
+La fila nace `abierta`, pasa a `en PR` cuando existe la PR que la arregla y a `cerrada` cuando esa PR entra en `main`. No se borra: se queda con la PR que la cerró. Una fila se edita donde vive. El registro es un directorio con un fichero por PR y no se parte por sprints; cada fila lleva el sprint en que nació, y la tabla completa la imprime `scripts/seguimientos.py`, que la CI ejecuta con `--check`. Si el hallazgo aparece en una PR de otro repositorio, la fila va en la PR de `acompas` que encargó el cambio; si esa PR ya está mergeada, la PR de origen la escribe en su cuerpo y entra en la primera PR de `acompas` posterior. *(Plan de Trabajo §4; Estrategia §3, cuarta regla)*
 
 ### Límites que no cambian
 

@@ -59,6 +59,40 @@ equipo anfitrión.
 Para el flujo de desarrollo estándar no es necesario instalar
 directamente Python, PostgreSQL ni Node.js en el equipo anfitrión.
 
+### Claves SSH
+
+El clonado usa SSH, y **cada persona usa su propia clave**, registrada en su
+cuenta de GitHub. La clave de la organización (`ACOMPAS-IA`) queda reservada
+para la máquina que despliega, no para los portátiles (decisión #211).
+
+Antes de clonar, comprueba con qué cuenta te identifica GitHub:
+
+```bash
+ssh -T git@github.com
+```
+
+El saludo esperado lleva **tu** nombre de usuario:
+
+```
+Hi <usuario>! You've successfully authenticated, but GitHub does not provide shell access.
+```
+
+Si el saludo muestra otra cuenta, la clave que ofrece tu equipo no es la tuya:
+registra la tuya en <https://github.com/settings/keys>. Si aparece
+`Permission denied (publickey)`, la clave no está cargada o no está registrada:
+
+- `ssh-add -l` lista las claves cargadas en el agente. Si la tuya no aparece,
+  cárgala con `ssh-add ~/.ssh/id_ed25519` (o la ruta de tu clave).
+- Comprueba que esa clave está en la lista de claves de tu cuenta de GitHub.
+
+Si prefieres no usar SSH y tienes la CLI de GitHub (`gh`), clona por HTTPS y
+deja que ella autentique:
+
+```bash
+gh auth login --hostname github.com --git-protocol https
+gh auth setup-git
+```
+
 ### Primera configuración
 
 Clona el repositorio y entra en el directorio del proyecto:
