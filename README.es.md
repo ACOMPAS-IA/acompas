@@ -59,6 +59,38 @@ equipo anfitrión.
 Para el flujo de desarrollo estándar no es necesario instalar
 directamente Python, PostgreSQL ni Node.js en el equipo anfitrión.
 
+### Windows y WSL2
+
+La instalación de Windows no incluye ninguna distribución de Linux y trae WSL2 desactivado por defecto. Docker Desktop necesita ambos elementos para ejecutar los contenedores del proyecto correctamente.
+
+En primer lugar, instala Ubuntu desde PowerShell:
+
+```bash
+wsl --install -d Ubuntu
+```
+
+Comprueba que Ubuntu se ejecuta sobre la versión 2 de WSL:
+
+```bash
+wsl -l -v
+```
+
+A continuación, indica a Docker Desktop que utilice ese entorno Linux. Abre Docker Desktop > Settings > Resources > WSL integration, activa el interruptor de Ubuntu y pulsa en Apply & restart.
+
+Para comprobar que la integración funciona, abre la terminal de Ubuntu y verifica que Docker responde sin errores:
+
+```bash
+docker ps
+```
+
+Clona y guarda siempre el repositorio dentro del sistema de archivos de Linux (por ejemplo, en ~/acompas) y nunca en el disco de Windows (/mnt/c/...). Trabajar entre ambos sistemas ralentiza mucho Docker y provoca errores de permisos en los archivos.
+
+Para conservar los saltos de línea de Linux (LF) y evitar problemas de conversión al formato de Windows (CRLF), configura Git dentro de Ubuntu:
+
+```bash
+git config --global core.autocrlf input
+```
+
 ### Primera configuración
 
 Clona el repositorio y entra en el directorio del proyecto:

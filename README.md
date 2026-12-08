@@ -57,6 +57,38 @@ of their host operating system.
 Python, PostgreSQL and Node.js do not need to be installed directly on
 the host for the standard development workflow.
 
+### Windows and WSL2
+
+Windows installation lacks a Linux distribution and has WSL2 disabled by default. Docker Desktop needs both to run the project's containers properly.
+
+Install Ubuntu first from PowerShell:
+
+```bash
+wsl --install -d Ubuntu
+```
+
+Verify that Ubuntu is running on WSL version 2:
+
+```bash
+wsl -l -v
+```
+
+Next, tell Docker Desktop to connect with your Linux environment. Open Docker Desktop > Settings > Resources > WSL integration, enable the toggle for Ubuntu, and click Apply & restart.
+
+To verify that the integration works, open your Ubuntu terminal and check that Docker responds without errors:
+
+```bash
+docker ps
+```
+
+Always clone and store the repository inside the Linux file system (for example, ~/acompas), never on the Windows drive (/mnt/c/...). Accessing files across the Windows-Linux boundary significantly slows down Docker and causes file permission issues.
+
+To keep Linux line breaks (LF) and avoid conversion issues to the Windows format (CRLF), set up Git on Ubuntu:
+
+```bash
+git config --global core.autocrlf input
+```
+
 ### First setup
 
 Clone the repository and enter the project directory:
