@@ -59,31 +59,50 @@ the host for the standard development workflow.
 
 ### Windows and WSL2
 
-Windows installation lacks a Linux distribution and has WSL2 disabled by default. Docker Desktop needs both to run the project's containers properly.
+Windows does not include WSL or a Linux distribution by default. Docker
+Desktop needs both to run the project's containers properly.
 
-Install Ubuntu first from PowerShell:
+Install Ubuntu first from **PowerShell as Administrator** (requires
+Windows 10 version 2004 / build 19041 or Windows 11):
 
 ```bash
 wsl --install -d Ubuntu
 ```
 
-Verify that Ubuntu is running on WSL version 2:
+Restart your computer when prompted. The first time Ubuntu opens, it
+will ask you to create a Linux username and password. Then verify that
+Ubuntu is running on WSL version 2:
 
 ```bash
 wsl -l -v
 ```
 
-Next, tell Docker Desktop to connect with your Linux environment. Open Docker Desktop > Settings > Resources > WSL integration, enable the toggle for Ubuntu, and click Apply & restart.
+The VERSION column must show 2. If it shows 1, switch it with:
 
-To verify that the integration works, open your Ubuntu terminal and check that Docker responds without errors:
+```bash
+wsl --set-version Ubuntu 2
+```
+
+If WSL2 fails to start, make sure hardware
+virtualization is enabled in your BIOS/UEFI.
+
+Next, tell Docker Desktop to connect with your Linux environment. Open
+Docker Desktop > Settings > Resources > WSL integration, enable the
+toggle for Ubuntu, and click Apply & restart.
+
+With Docker Desktop open, verify from your Ubuntu terminal that Docker
+responds without errors:
 
 ```bash
 docker ps
 ```
 
-Always clone and store the repository inside the Linux file system (for example, ~/acompas), never on the Windows drive (/mnt/c/...). Accessing files across the Windows-Linux boundary significantly slows down Docker and causes file permission issues.
+Always store the repository inside the Linux file system (for example,~/acompas),
+never on the Windows drive (/mnt/c/...). Accessing files across the Windows-Linux
+boundary significantly slows down Docker and causes file permission issues.
 
-To keep Linux line breaks (LF) and avoid conversion issues to the Windows format (CRLF), set up Git on Ubuntu:
+To keep Linux line breaks (LF) and avoid conversion issues to the Windows format
+(CRLF), set up Git on Ubuntu:
 
 ```bash
 git config --global core.autocrlf input
