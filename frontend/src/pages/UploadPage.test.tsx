@@ -313,6 +313,19 @@ describe('UploadPage', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(message)
   })
 
+  it('muestra el mensaje de un error del endpoint de fichero', async () => {
+    const anonymizeFile = vi.fn<AnonymizeFile>(async () => {
+      throw new AnonymizationError('unsupported_format')
+    })
+    render(<UploadPage onResult={vi.fn()} anonymizeFile={anonymizeFile} />)
+
+    selectFile(binary('renombrado.pdf'))
+    await submit()
+
+    expect((await screen.findByRole('alert')).textContent).toBe(FORMAT_ERROR)
+    expect(anonymizeFile).toHaveBeenCalledTimes(1)
+  })
+
   it('reintenta con el mismo fichero y muestra el estado de espera', async () => {
     let resolve!: (value: AnonymizationResult) => void
     const anonymize = vi
