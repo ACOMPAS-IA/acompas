@@ -72,6 +72,41 @@ const ANONYMIZATION_ALLOWED_DETAILS = [
 - El componente no lee `sessionStorage`, no construye `Authorization` y no
   llama a `fetch` directamente. No hace falta modificar `client.ts`.
 
+## Fichero (ACO-035 y ACO-057)
+
+`anonymizeFile` envía un PDF, JPG, JPEG o PNG a
+`POST /api/anonymization/file` como `multipart/form-data`, con el campo `file`
+y sin `Content-Type` manual: lo pone el navegador con el boundary.
+
+```ts
+type AnonymizeFile = (file: File) => Promise<AnonymizationResult>
+```
+
+Declara estos `allowedDetails`:
+
+```ts
+const FILE_ALLOWED_DETAILS = [
+  'file_too_large',
+  'unsupported_format',
+  'text_too_long',
+  'invalid_request',
+  'extraction_not_configured',
+  'anonymization_not_configured',
+  'anonymization_failed',
+] as const
+```
+
+`anonymization_failed` se declara por contrato (ACO-035, sección 8.6), pero el
+500 llega como `request_failed` porque el cuerpo no es JSON; la pantalla muestra
+el mensaje genérico. `anonymization_not_configured` no está en §8.6 y se añade
+porque el endpoint de fichero pasa por `_anonymize()` (ACO-057, §3.4).
+
+`UploadPage` elige el endpoint por la extensión: `.txt` se lee, se valida como
+UTF-8 y se envía a `anonymizeText` con el límite de 128 KiB y 30 000 caracteres;
+`.pdf`, `.jpg`, `.jpeg` y `.png` se envían tal cual con el máximo de 20 000 000
+bytes. Otra extensión se rechaza en el cliente con el mensaje del 415. El
+servidor decide el formato por la firma; la extensión solo enruta.
+
 Para los errores de conversación, `conversation.ts` declara los códigos de
 ACO-030: `llm_not_configured`, `llm_busy`, `llm_unavailable`, `llm_timeout` y
 `llm_error`.
