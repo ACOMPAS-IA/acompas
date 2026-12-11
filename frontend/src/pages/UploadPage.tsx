@@ -2,26 +2,41 @@ import { useId, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import {
   AnonymizationError,
+  anonymizeFile as anonymizeFileRequest,
   anonymizeText,
   type AnonymizationResult,
+  type AnonymizeFile,
   type AnonymizeText,
 } from '../api/anonymization.ts'
 import { SessionExpiredError } from '../api/client.ts'
 import './UploadPage.css'
 
-// Límites de la ficha ACO-032 (sección 8.2). 128 KiB es el peor caso UTF-8 de
-// 30 000 caracteres (4 bytes por punto de código).
-const MAX_FILE_BYTES = 128 * 1024
+// Límites de las fichas ACO-032 (sección 8.2) y ACO-035 (sección 8.1).
+// 128 KiB es el peor caso UTF-8 de 30 000 caracteres (4 bytes por punto de
+// código); 20 000 000 bytes es el máximo del endpoint de fichero.
+const MAX_TEXT_FILE_BYTES = 128 * 1024
 const MAX_TEXT_CHARS = 30_000
+const MAX_UPLOAD_BYTES = 20_000_000
 
-const EXTENSION_ERROR = 'Solo se admiten documentos .txt en UTF-8.'
-const LIMIT_ERROR = 'El documento supera el máximo de 30 000 caracteres.'
+// El `.txt` se lee y se valida en el cliente; los otros cuatro formatos se
+// envían tal cual y el servidor decide por la firma (ACO-035, sección 8.1).
+const TEXT_EXTENSION = '.txt'
+const FILE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'] as const
+
+const FORMAT_ERROR =
+  'El formato del documento no es compatible. Usa un PDF, un JPG o un PNG.'
+const TEXT_LIMIT_ERROR = 'El documento supera el máximo de 30 000 caracteres.'
+const FILE_LIMIT_ERROR = 'El documento supera el máximo de 20 MB.'
 const ENCODING_ERROR = 'El fichero no está codificado en UTF-8.'
 const READ_ERROR = 'No se ha podido leer el fichero. Inténtalo de nuevo.'
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid_request: 'No se ha podido procesar la petición. Inténtalo de nuevo.',
-  text_too_long: LIMIT_ERROR,
+  text_too_long: TEXT_LIMIT_ERROR,
+  file_too_large: FILE_LIMIT_ERROR,
+  unsupported_format: FORMAT_ERROR,
+  extraction_not_configured:
+    'El servicio de extracción no está disponible. Avisa al equipo.',
   anonymization_not_configured:
     'El servicio de anonimización no está disponible. Avisa al equipo.',
   forbidden: 'No tienes permiso para subir documentos.',
@@ -33,15 +48,29 @@ const ERROR_MESSAGES: Record<string, string> = {
 type UploadPageProps = {
   onResult: (result: AnonymizationResult) => void
   anonymize?: AnonymizeText
+  anonymizeFile?: AnonymizeFile
 }
 
 type Phase = 'idle' | 'reading' | 'submitting'
+
+// Devuelve la extensión en minúsculas con el punto, o cadena vacía. El nombre
+// solo se usa aquí: no se copia a la interfaz, a los errores ni a los estados
+// visibles (ACO-032, sección 4).
+function extensionOf(name: string): string {
+  const dot = name.lastIndexOf('.')
+  return dot === -1 ? '' : name.slice(dot).toLowerCase()
+}
+
+function isFileExtension(extension: string): extension is '.pdf' | '.jpg' | '.jpeg' | '.png' {
+  return (FILE_EXTENSIONS as readonly string[]).includes(extension)
+}
 
 // Se monta dentro de AppShell (ACO-017), que ya pinta <main>, la cabecera,
 // la navegación y el pie del disclaimer.
 export function UploadPage({
   onResult,
   anonymize = anonymizeText,
+  anonymizeFile = anonymizeFileRequest,
 }: UploadPageProps) {
   const fileId = useId()
   const [file, setFile] = useState<File | null>(null)
@@ -58,28 +87,35 @@ export function UploadPage({
     setCanRetry(false)
   }
 
-  async function submit() {
-    if (!file || busy) return
-
-    setError(null)
-    setCanRetry(false)
-
-    // R-04: el nombre solo se usa para comprobar la extensión. No se copia a
-    // la interfaz, a los errores ni a ningún estado visible.
-    if (!file.name.toLowerCase().endsWith('.txt')) {
-      setError(EXTENSION_ERROR)
-      return
+  // La caducidad de sesión no es un error local: la gestiona useAuthSession,
+  // que desmonta el flujo y vuelve al login.
+  function failWith(failure: unknown) {
+    setPhase('idle')
+    if (failure instanceof SessionExpiredError) return
+    if (failure instanceof AnonymizationError) {
+      setError(ERROR_MESSAGES[failure.detail] ?? ERROR_MESSAGES.request_failed)
+    } else {
+      setError(ERROR_MESSAGES.request_failed)
     }
+    setCanRetry(true)
+  }
 
-    if (file.size > MAX_FILE_BYTES) {
-      setError(LIMIT_ERROR)
-      return
+  async function submitFile(selected: File) {
+    setPhase('submitting')
+    try {
+      const result = await anonymizeFile(selected)
+      setPhase('idle')
+      onResult(result)
+    } catch (failure) {
+      failWith(failure)
     }
+  }
 
+  async function submitText(selected: File) {
     setPhase('reading')
     let buffer: ArrayBuffer
     try {
-      buffer = await file.arrayBuffer()
+      buffer = await selected.arrayBuffer()
     } catch {
       setPhase('idle')
       setError(READ_ERROR)
@@ -99,7 +135,7 @@ export function UploadPage({
 
     if (Array.from(text).length > MAX_TEXT_CHARS) {
       setPhase('idle')
-      setError(LIMIT_ERROR)
+      setError(TEXT_LIMIT_ERROR)
       return
     }
 
@@ -109,17 +145,38 @@ export function UploadPage({
       setPhase('idle')
       onResult(result)
     } catch (failure) {
-      setPhase('idle')
-      // La caducidad de sesión no es un error local: la gestiona
-      // useAuthSession, que desmonta el flujo y vuelve al login.
-      if (failure instanceof SessionExpiredError) return
-      if (failure instanceof AnonymizationError) {
-        setError(ERROR_MESSAGES[failure.detail] ?? ERROR_MESSAGES.request_failed)
-      } else {
-        setError(ERROR_MESSAGES.request_failed)
-      }
-      setCanRetry(true)
+      failWith(failure)
     }
+  }
+
+  async function submit() {
+    if (!file || busy) return
+
+    setError(null)
+    setCanRetry(false)
+
+    const extension = extensionOf(file.name)
+    const isText = extension === TEXT_EXTENSION
+
+    if (!isText && !isFileExtension(extension)) {
+      setError(FORMAT_ERROR)
+      return
+    }
+
+    if (isText) {
+      if (file.size > MAX_TEXT_FILE_BYTES) {
+        setError(TEXT_LIMIT_ERROR)
+        return
+      }
+      await submitText(file)
+      return
+    }
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError(FILE_LIMIT_ERROR)
+      return
+    }
+    await submitFile(file)
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -145,13 +202,13 @@ export function UploadPage({
 
       <form className="upload__form" onSubmit={handleSubmit}>
         <label className="upload__label" htmlFor={fileId}>
-          Documento (.txt)
+          Documento (.txt, .pdf, .jpg o .png)
         </label>
         <input
           id={fileId}
           className="upload__input"
           type="file"
-          accept=".txt,text/plain"
+          accept=".txt,.pdf,.jpg,.jpeg,.png"
           onChange={handleFileChange}
         />
         <button
