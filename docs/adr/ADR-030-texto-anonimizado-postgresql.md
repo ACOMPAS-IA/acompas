@@ -4,9 +4,9 @@ Estado: aprobado
 
 Sustituido por: —
 
-Origen: Issue #241, decisión conjunta abierta el 7 de diciembre de 2026 con una propuesta de volumen de ficheros y resuelta el 8 al aceptar la objeción de Luis al soporte. Cierra la cuestión 2 de la Arquitectura del Sistema §16 («Alternativa de almacenamiento de objetos»), que el arnés recoge como «tecnología de `ruta_almacen`». Desbloquea ACO-043 y, detrás, ACO-044 y ACO-046, además del cierre de ACO-036; ACO-045 pasó al Sprint 3 en la revisión de mitad de sprint (#168). El plazo de 48 h vencía el 9 de diciembre; la aceptación no espera al vencimiento y este ADR recoge la versión acordada.
+Origen: Issue #241, decisión conjunta abierta el 7 de diciembre de 2026 con una propuesta de volumen de ficheros y resuelta el 8 al aceptar la objeción de Luis al soporte. Cierra la cuestión 2 de la Arquitectura del Sistema §16 («Alternativa de almacenamiento de objetos»), que el arnés recoge como «tecnología de `ruta_almacen`». Desbloquea ACO-043 y, detrás, ACO-044 y ACO-046, además del cierre de ACO-036; ACO-045 pasa al Sprint 3 (#254). El plazo de 48 h vencía el 9 de diciembre; la aceptación no espera al vencimiento y este ADR recoge la versión acordada.
 
-Relacionados: ADR-005 (el original no se persiste), ADR-007 (PostgreSQL es la única base de datos), ADR-010 (retirada de MinIO), ADR-022 (texto canónico, posiciones y hash), ADR-024 (registro de auditoría), ADR-025 (derecho al olvido), ADR-026 (VPS, entornos, copias y acceso), ADR-027 (Nivel 3); ACO-036, ACO-038, ACO-040, ACO-043, ACO-044, ACO-046 y ACO-054; #138, #161, #168 y #241.
+Relacionados: ADR-005 (el original no se persiste), ADR-007 (PostgreSQL es la única base de datos), ADR-010 (retirada de MinIO), ADR-022 (texto canónico, posiciones y hash), ADR-024 (registro de auditoría), ADR-025 (derecho al olvido), ADR-026 (VPS, entornos, copias y acceso), ADR-027 (Nivel 3); ACO-036, ACO-038, ACO-040, ACO-043, ACO-044, ACO-045, ACO-046 y ACO-054; #138, #161, #241 y #254.
 
 ## Contexto
 
@@ -28,7 +28,6 @@ Los hechos que inclinan la decisión:
 - **El borrado transaccional es una ventaja real.** Texto, fila, etiquetas, hash y evento de auditoría pueden confirmarse juntos (ADR-024 §5), sin huérfanos ni orden fichero/fila. Es lo que ADR-025 verifica.
 - **Menos piezas.** Desaparecen la escritura atómica en disco, el trabajo de huérfanos y el segundo volumen que vigilar; el hash y `posiciones_validas` se quedan.
 - **El coste de la opción PostgreSQL estaba sobrestimado.** ACO-040 es agnóstico al soporte —su ficha verifica la ausencia «sea cual sea el soporte»— y ACO-043 no tenía ficha, así que no había nada que reescribir. Queda una migración pequeña y actualizar el modelo y los tests que creó ACO-038.
-- **La demo no aprieta.** La revisión de mitad de sprint del 8 de diciembre (#168) fija la demo del lunes 21 con el plan B, con documentos anonimizados fuera de la aplicación. ACO-043 no está en esa cadena; ACO-036 sigue esperando a esta decisión, pero no a la demo.
 
 ## Decisión
 
@@ -42,7 +41,7 @@ Los hechos que inclinan la decisión:
 
 **5. Copias y cifrado.** El texto queda cubierto por las copias de la base de datos (ADR-026 §8: diarias, fuera del servidor, retención rotatoria de 30 días) y por el cifrado en reposo del disco del VPS (ACO-054; R-11). La operación de borrado no toca las copias: rotan solas, y la supresión las alcanza en 30 días como máximo, que es lo que se le puede decir al paciente. La garantía de «al marcar se sobrescribe sin conservar versiones» (ADR-027 §11) es **lógica, no física**: PostgreSQL puede conservar la versión anterior en tuplas muertas, WAL y copias hasta el VACUUM y la rotación. Este ADR no promete borrado físico inmediato; el disco cifrado y la rotación acotan la exposición.
 
-**6. Entornos.** El entorno `ensayo` persiste su base con datos sintéticos (ADR-008) y se da de baja con sus volúmenes antes de la demo (ADR-026 §4); el texto, que vive en esa base, se va con ellos. La `demo` se levanta con la base vacía. Si algún día la demo usa documentos reales, se aplican las salvaguardas de ADR-008 y se da de baja de la misma forma, con sus volúmenes.
+**6. Entornos.** El entorno `ensayo` persiste su base con datos sintéticos (ADR-008) y se da de baja con sus volúmenes antes de la demo (ADR-026 §4); el texto, que vive en esa base, se va con ellos. La `demo` se levanta con la base vacía; la del 21 es local (#254) y se da de baja con sus volúmenes. Si algún día la demo usa documentos reales, se aplican las salvaguardas de ADR-008 y se da de baja de la misma forma, con sus volúmenes.
 
 **7. Sin componentes nuevos.** No se añade una segunda base de datos (ADR-007) ni almacenamiento de objetos (ADR-010): el único artefacto que podía pedirlo era el texto anonimizado. El texto vive en la misma PostgreSQL que el resto del modelo.
 
@@ -67,9 +66,9 @@ Los hechos que inclinan la decisión:
 - **ACO-038** no se reabre: su esquema se ajusta con la migración de ACO-043 y sus tests se actualizan allí.
 - **La próxima versión del Modelo E/R (v0.12)** retira `ruta_almacen`, añade `texto_anonimizado` y ajusta la nota de `ETIQUETA_ANONIMIZACION` y la secuencia de borrado; `hash_texto_anonimizado` y `posiciones_validas` se mantienen.
 - **La Arquitectura §16 nº 2 se cierra:** no hay almacenamiento de objetos y el texto anonimizado va en PostgreSQL.
-- **El arnés** (`02-DOMINIO`, `05-DISEÑO`, `07-INTERCAMBIO`) se regenera después de las fuentes; la cuestión abierta «Almacenamiento del documento anonimizado (tecnología de `ruta_almacen`)» desaparece.
+- **El arnés** (`02-DOMINIO`, `03-REGLAS`, `05-DISEÑO`, `07-INTERCAMBIO`) se regenera después de las fuentes; la cuestión abierta «Almacenamiento del documento anonimizado (tecnología de `ruta_almacen`)» desaparece.
 - **El Plan de Trabajo §9** incorpora la fila de ADR-030 en el registro; la tabla de la v0.16 llega a ADR-028.
-- **La demo del lunes 21** no cambia: va con el plan B y no pasa por ACO-043.
+- **La demo del lunes 21** pasa por ACO-043 (#254): la columna `texto_anonimizado` y la migración que fija este ADR forman parte de su cadena.
 
 ## Fuera de esta decisión
 
@@ -89,9 +88,10 @@ En `acompas-fuentes`, por encargo y en este orden:
 1. **Modelo E/R (v0.12):** en `DOCUMENTO`, retirar `ruta_almacen` y añadir `texto_anonimizado` `TEXT` **NOT NULL**; en la nota de `ETIQUETA_ANONIMIZACION`, cambiar «el texto canónico… que guarda `DOCUMENTO.ruta_almacen`» por `DOCUMENTO.texto_anonimizado`; en la secuencia de borrado del §4, quitar el «artefacto almacenado» del paso 3. Conservar `hash_texto_anonimizado` y `posiciones_validas`.
 2. **Arquitectura del Sistema, §16 nº 2:** retirar la cuestión 2 de la lista de abiertas (pasa a resuelta por ADR-030, como ya se hizo con las demás) y retirar su fila; el resto de la numeración no se toca.
 3. **Plan de Trabajo, §9:** incorporar ADR-030 al registro de ADR.
-4. **Arnés 02, 05 y 07 y su manifiesto:** regenerar, una vez actualizadas las fuentes anteriores.
+4. **Arnés 02, 03, 05 y 07 y su manifiesto:** regenerar, una vez actualizadas las fuentes anteriores.
 
 En `acompas`:
 
 5. **ACO-043:** la migración, el modelo, los repositorios y los tests.
 6. **ACO-038:** los tests y comentarios que usan `ruta_almacen` se actualizan en ACO-043.
+7. **ACO-040:** su ficha cambia la redacción de la comprobación —«el artefacto almacenado ausente» por «cero filas en `DOCUMENTO`»— y retira que el soporte «sigue abierto»; el criterio no cambia. Va en la PR de ACO-040, antes de su BUILD.
