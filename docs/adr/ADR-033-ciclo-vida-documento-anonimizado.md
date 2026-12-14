@@ -6,7 +6,7 @@ Sustituido por: —
 
 Origen: Issue #138, «cuántos documentos guardar por paciente, cuánto tiempo y qué pasa al superar el límite», cerrada el 18 de noviembre de 2026 con la opción A1 aprobada, vencido el plazo de 48 h sin objeción. El cierre deja encargado este ADR y lo declara dependencia de la ficha de guardado del bloque de varios documentos (#139); la Issue #257 es su vehículo. Documento Operativo Sprint 2 §6: fila ACO-043 (8–10 h, Miguel con revisión de Luis), fila ACO-040 (12–16 h), que espera esta decisión, y fila ACO-046, que muestra el estado de límite; ACO-043 entra en la cadena de la demo del 21 de diciembre (#254). Este ADR no reabre el qué: recoge lo decidido en #138 y registra los pocos puntos que la decisión no fijó. No abre decisión conjunta aparte: el merge es la aprobación, con el plazo de 48 h del Plan de Trabajo §9, y la revisión de la PR hace de objeción.
 
-Relacionados: ADR-005 (el original no se persiste), ADR-008 (sin datos reales hasta las salvaguardas), ADR-012 (qué se conserva del original y qué se va con la fila), ADR-013 (anonimización y documento retenido), ADR-022 (texto canónico, posiciones y hash; remite aquí el ciclo de vida), ADR-024 (registro de auditoría), ADR-025 (borrado por documento y derecho al olvido), ADR-026 (VPS, entornos y copias), ADR-027 (Nivel 3), ADR-030 (el texto anonimizado se guarda en PostgreSQL; PR #249, en revisión al redactar este ADR); ACO-030, ACO-036, ACO-038, ACO-040, ACO-043, ACO-044, ACO-046; #138, #139, #172, #254, #256.
+Relacionados: ADR-005 (el original no se persiste), ADR-008 (sin datos reales hasta las salvaguardas), ADR-012 (qué se conserva del original y qué se va con la fila), ADR-013 (anonimización y documento retenido), ADR-022 (texto canónico, posiciones y hash; remite aquí el ciclo de vida), ADR-024 (registro de auditoría), ADR-025 (borrado por documento y derecho al olvido), ADR-026 (VPS, entornos y copias), ADR-027 (Nivel 3), ADR-030 (el texto anonimizado se guarda en PostgreSQL, en `DOCUMENTO.texto_anonimizado`); ACO-030, ACO-036, ACO-038, ACO-040, ACO-043, ACO-044, ACO-046; #138, #139, #172, #254, #256.
 
 ## Contexto
 
@@ -19,7 +19,7 @@ Cuatro decisiones aprobadas esperaban a esta:
 - **ADR-012** fija que el hash del fichero original vive en la fila del documento, que se borra con ella y que entonces el mismo fichero puede volver a subirse.
 - **ADR-022 §4** fija que el texto canónico se guarda de forma estable con su hash, que se borra con el documento y que el ciclo de vida, el límite y la retención «siguen siendo suyos» (#138).
 - **ADR-025 §8** fija el borrado por documento: etiquetas, fila `DOCUMENTO` y su texto, sin tocar `PACIENTE`, `SESION`, `MENSAJE` ni Keycloak.
-- **ADR-030**, pendiente de merge, sitúa el texto anonimizado en una columna de la fila del documento y retira `ruta_almacen`.
+- **ADR-030** sitúa el texto anonimizado en `DOCUMENTO.texto_anonimizado`, una columna de la fila del documento, y retira `ruta_almacen`.
 
 Estado del repositorio al redactar este ADR: `DOCUMENTO` tiene `paciente_id`, `hash_fichero` con `UNIQUE (paciente_id, hash_fichero)`, `hash_texto_anonimizado`, `posiciones_validas`, `estado_anon` (`pendiente` y `validado`), `validado_en` y `creado_en`; no hay columna de caducidad, y no hace falta: el punto 6 no se representa en el esquema. Todavía no hay repositorios de documento (ACO-043). La conversación envía hoy un solo documento por turno, y el límite de la petición sigue en tres.
 
@@ -68,7 +68,7 @@ Estado del repositorio al redactar este ADR: `DOCUMENTO` tiene `paciente_id`, `h
 - **ACO-040 libera la plaza.** El borrado por documento de ADR-025 §8 es el único camino que devuelve el hueco; el evento `documento_borrado` queda en la auditoría (ADR-024). En el sprint lo dispara el administrador.
 - **ACO-046 muestra el estado.** La pantalla del paciente dice cuántos documentos hay, cuál es el tope y por dónde se pide el borrado. Los textos y el diseño son suyos.
 - **ACO-044 no cambia.** Citar el documento por su nombre genérico no depende del número de documentos guardados.
-- **No hay migración ni columna nueva.** El esquema de ACO-038 ya tiene lo necesario (`creado_en`, `estado_anon`, `posiciones_validas`); la retención sin caducidad no se representa en una columna y el límite es de aplicación, no de esquema.
+- **Para el límite no hay migración ni columna nueva.** El esquema de ACO-038 ya tiene lo necesario (`creado_en`, `estado_anon`, `posiciones_validas`); la retención sin caducidad no se representa en una columna y el límite es de aplicación, no de esquema. La migración de ACO-043 —añadir `texto_anonimizado` y retirar `ruta_almacen`— es de ADR-030.
 - **No hay dependencias nuevas.** Nada que añadir al stack: el límite es una comprobación y el borrado ya existe en el alcance del sprint.
 - **La demo del 21 de diciembre puede quedarse sin salida si llega al tope.** Si un paciente tiene tres documentos y ACO-040 no está operativo para la demo, no hay forma de liberar una plaza; el estado de límite de ACO-046 tendrá que decir el canal, y la revisión de ACO-056 debe comprobarlo.
 - **El coste por turno queda acotado por el número de documentos, no por su longitud.** Acotar el tamaño de cada documento y el del contexto es otra decisión y otro ACO.
@@ -81,7 +81,7 @@ Estado del repositorio al redactar este ADR: `DOCUMENTO` tiene `paciente_id`, `h
 - **La implementación del límite:** transacción, serialización, código de error, mensaje y contenido de la respuesta son de ACO-043.
 - **La pantalla y los textos del estado de límite**, y el aviso del documento con posiciones inválidas: ACO-046.
 - **El borrado por documento y el derecho al olvido**, con su verificación y su propagación a Keycloak: ADR-025 y ACO-040.
-- **Dónde se guarda el texto anonimizado y con qué tecnología:** ADR-030; el borrado lo verifica ACO-040 sea cual sea el soporte.
+- **Dónde se guarda el texto anonimizado y con qué tecnología:** ADR-030 (`DOCUMENTO.texto_anonimizado`, PostgreSQL); el borrado lo verifica ACO-040 sobre la fila `DOCUMENTO`.
 - **El ciclo de vida del registro de auditoría** (seis meses) y **el de las copias de seguridad** (la supresión las alcanza en 30 días): ADR-024 y ADR-026.
 - **El documento retenido por baja confianza:** ADR-013 y ADR-024; no se guarda y no consume plaza.
 - **RAG, el troceado y el modelo de embeddings:** S3+ y la cuestión abierta de la Arquitectura; `FRAGMENTO_RAG` queda vacía.
@@ -92,7 +92,7 @@ Estado del repositorio al redactar este ADR: `DOCUMENTO` tiene `paciente_id`, `h
 ## Documentos afectados
 
 - **`docs/aco/ACO-043.md`** (ficha pendiente): recoge el límite, el rechazo atómico y distinguible, y la retención sin caducidad como criterios de aceptación.
-- **`docs/aco/ACO-040.md`**: su «Fuera de alcance» declara que la decisión del ciclo de vida está pendiente y que bloquea el ACO; se corrige en esta PR. El borrado por documento que ya describe es el que libera la plaza.
+- **`docs/aco/ACO-040.md`**: su «Fuera de alcance» declara que la decisión del ciclo de vida está pendiente y que bloquea el ACO; se corrige en esta PR, junto con las cuatro menciones al «artefacto almacenado» que ADR-030 sustituye por la fila `DOCUMENTO`. El borrado por documento que ya describe es el que libera la plaza.
 - **`docs/aco/ACO-046.md`** (ficha pendiente): estado de límite, qué hay guardado y por dónde se pide el borrado.
 - **Casos de Uso UC-04 (subida y límite) y UC-18/UC-07 (gestión y borrado), y `04-INTERFAZ` (pantalla 3 y estado de límite):** encargo a `acompas-fuentes` para la próxima revisión de fuentes.
 - **Documento Operativo Sprint 2 §6:** la fila de ACO-043 y la nota del bloque de borrado, que hoy remite esta decisión a la ampliación de la ficha.
