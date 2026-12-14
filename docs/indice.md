@@ -42,19 +42,27 @@
 | — | 030 | Conversación sobre documento | S1 | hecho | [ACO-030](aco/ACO-030.md) | [#35](https://github.com/ACOMPAS-IA/acompas/issues/35) |
 | — | 031 | Disclaimer | S1 | hecho | [ACO-031](aco/ACO-031.md) | [#36](https://github.com/ACOMPAS-IA/acompas/issues/36) |
 | — | 032 | Flujo E2E | S1 | hecho | [ACO-032](aco/ACO-032.md) | [#37](https://github.com/ACOMPAS-IA/acompas/issues/37) |
-| — | 033 | Tests E2E | S2 | traspasado | [ACO-033](aco/ACO-033.md) | [#38](https://github.com/ACOMPAS-IA/acompas/issues/38) |
+| — | 033 | Tests E2E | S3 | traspasado | [ACO-033](aco/ACO-033.md) | [#38](https://github.com/ACOMPAS-IA/acompas/issues/38) |
 | — | 034 | Imagen del backend con PyTorch en CPU y modelos precargados | S2 | hecho | [ACO-034](aco/ACO-034.md) | [#159](https://github.com/ACOMPAS-IA/acompas/issues/159) |
 | — | 035 | OCR local y Nivel 2: validación reforzada de entidades y documento ilegible | S2 | hecho | [ACO-035](aco/ACO-035.md) | [#204](https://github.com/ACOMPAS-IA/acompas/issues/204) |
 | UC-20 | 036 | Nivel 3: marcado de datos escapados por el paciente | S2 | en curso | [ACO-036](aco/ACO-036.md) | [#233](https://github.com/ACOMPAS-IA/acompas/issues/233) |
 | — | 037 | Métricas de cobertura de la anonimización | S2 | hecho | [ACO-037](aco/ACO-037.md) | [#221](https://github.com/ACOMPAS-IA/acompas/issues/221) |
 | — | 038 | Modelo de datos definitivo: UUID y `ETIQUETA_ANONIMIZACION` | S2 | hecho | [ACO-038](aco/ACO-038.md) | [#219](https://github.com/ACOMPAS-IA/acompas/issues/219) |
 | — | 039 | Auditoría de accesos y operaciones sensibles | S2 | en curso | [ACO-039](aco/ACO-039.md) | [#205](https://github.com/ACOMPAS-IA/acompas/issues/205) |
-| — | 040 | Borrado por documento y derecho al olvido | S2 | en curso | [ACO-040](aco/ACO-040.md) | [#206](https://github.com/ACOMPAS-IA/acompas/issues/206) |
+| — | 040 | Borrado por documento y derecho al olvido | S3 | traspasado | [ACO-040](aco/ACO-040.md) | [#206](https://github.com/ACOMPAS-IA/acompas/issues/206) |
 | — | 041 | Prompt v1: historial no fiable | S2 | hecho | [ACO-041](aco/ACO-041.md) | [#185](https://github.com/ACOMPAS-IA/acompas/issues/185) |
+| — | 042 | — | S3 | traspasado | — | — |
+| — | 043 | — | S2 | pendiente | — | [#256](https://github.com/ACOMPAS-IA/acompas/issues/256) |
+| — | 044 | — | S2 | pendiente | — | — |
+| — | 045 | — | S3 | traspasado | — | — |
+| — | 046 | — | S2 | pendiente | — | [#156](https://github.com/ACOMPAS-IA/acompas/issues/156) |
 | — | 047 | Fixture `authenticated_user` en `conftest.py` | S2 | hecho | [ACO-047](aco/ACO-047.md) | [#110](https://github.com/ACOMPAS-IA/acompas/issues/110) |
 | — | 051 | Datos sintéticos para demo | S1 | hecho | [ACO-051](aco/ACO-051.md) | [#8](https://github.com/ACOMPAS-IA/acompas/issues/8) |
 | — | 052 | Casos de prueba | S1 | hecho | [ACO-052](aco/ACO-052.md) | [#39](https://github.com/ACOMPAS-IA/acompas/issues/39) |
-| — | 053 | Seguridad transversal: lista negra, rotación y renovación de tokens | S2 | pendiente | [ACO-053](aco/ACO-053.md) | [#186](https://github.com/ACOMPAS-IA/acompas/issues/186) |
+| — | 053 | Seguridad transversal: lista negra, rotación y renovación de tokens | S3 | traspasado | [ACO-053](aco/ACO-053.md) | [#186](https://github.com/ACOMPAS-IA/acompas/issues/186) |
+| — | 054 | — | S3 | traspasado | — | [#165](https://github.com/ACOMPAS-IA/acompas/issues/165) |
+| — | 055 | — | S3 | traspasado | — | — |
+| — | 056 | — | S2 | pendiente | — | [#161](https://github.com/ACOMPAS-IA/acompas/issues/161) |
 | — | 057 | Subida de PDF, JPG y PNG desde la interfaz | S2 | pendiente | [ACO-057](aco/ACO-057.md) | [#225](https://github.com/ACOMPAS-IA/acompas/issues/225) |
 
 ## Limitaciones
@@ -66,3 +74,14 @@
 - Solo aparecen los ACO con ficha en `docs/aco/`. La lista completa vive en
   el Documento Operativo, así que un ACO sin ficha y sin entrada no se
   detecta.
+
+## Entradas sin ficha
+
+- **ACO-042:** La ficha no existe todavía: la matriz la nombra y su ADR es ADR-028.
+- **ACO-043:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).
+- **ACO-044:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).
+- **ACO-045:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
+- **ACO-046:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).
+- **ACO-054:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
+- **ACO-055:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
+- **ACO-056:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).

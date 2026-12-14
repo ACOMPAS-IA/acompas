@@ -90,6 +90,8 @@ Inventario de los casos de uso. La columna «Fase» de los Casos de Uso es orien
 
 Parada de verano: del 15 de julio al 1 de septiembre de cada año. *(Plan de Proyecto §4)*
 
+**Discrepancia abierta entre fuentes.** El Plan de Proyecto §4, que esta pieza compila, sitúa la Demo ACANPAN 1 en diciembre de 2026 con documentos reales y plan B. El Documento Operativo Sprint 2 v0.6 (§13) registra la decisión conjunta #254: la demo del 21 de diciembre de 2026 es interna, en local y con documentos sintéticos, y no se decide si habrá una demo con ACANPAN (no hay fecha, formato ni decisión). El hito del Plan de Proyecto no se redefine en la pasada del Documento Operativo, y esta pieza no modifica el Plan de Proyecto.
+
 ## 6. Exclusiones y restricciones de producto
 
 - No diagnostica, no sustituye al médico y no emite juicios clínicos propios. *(Plan de Proyecto §1)*
