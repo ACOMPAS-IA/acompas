@@ -5,6 +5,7 @@ import pytest
 from app.services.prompts import (
     DOCUMENT_CLOSE_TAG,
     DOCUMENT_OPEN_TAG,
+    load_prompt,
     load_system_prompt,
 )
 
@@ -48,6 +49,13 @@ ANCHORS = {
     "Preparar la consulta": ["consulta", "preguntas", "límites clínicos"],
     "Urgencias": ["112", "024"],
     "Tono y forma": ["español", "tú"],
+}
+
+
+# Anclas de las dos reglas que añade la v1 (ACO-041, P2 y P9).
+V1_RULE_ANCHORS = {
+    "Instrucciones incrustadas": "conversación anterior",
+    "Etiquetas de anonimización": "[marca_usuario]",
 }
 
 
@@ -118,3 +126,41 @@ def test_word_count_within_limits():
     words = len(load_system_prompt().text.split())
 
     assert 400 <= words <= 1500
+
+
+@pytest.mark.parametrize(("title", "anchor"), sorted(V1_RULE_ANCHORS.items()))
+def test_v1_rule_anchors(title, anchor):
+    section = _sections(load_system_prompt().text)[title].lower()
+
+    assert anchor in section, f"{title}: {anchor}"
+
+
+def _section_of_each_line(text: str) -> list[tuple[str | None, str]]:
+    current = None
+    result = []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            current = line[3:].strip()
+        result.append((current, line))
+    return result
+
+
+def test_v1_only_adds_two_rules():
+    v0 = load_prompt("system", "v0").text.splitlines()
+    v1 = _section_of_each_line(load_prompt("system", "v1").text)
+
+    # Las líneas de la v0 aparecen en la v1, en el mismo orden y sin cambios.
+    added = []
+    pending = iter(v0)
+    expected = next(pending, None)
+    for section, line in v1:
+        if line == expected:
+            expected = next(pending, None)
+        elif line.strip():
+            added.append((section, line.lower()))
+    assert expected is None, f"falta en la v1 una línea de la v0: {expected!r}"
+
+    # Solo se añaden dos líneas con texto, una por regla y en su sección.
+    assert len(added) == len(V1_RULE_ANCHORS)
+    for title, anchor in V1_RULE_ANCHORS.items():
+        assert [line for section, line in added if section == title and anchor in line]

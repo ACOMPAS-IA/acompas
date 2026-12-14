@@ -9,7 +9,7 @@ from app.services.prompts import load_system_prompt
 
 prompt = load_system_prompt()
 prompt.text     # texto que recibe el modelo
-prompt.version  # "v0"
+prompt.version  # "v1"
 prompt.sha256   # huella SHA-256 del texto
 ```
 
@@ -25,13 +25,15 @@ Este paquete solo fija los delimitadores y el texto. Construir los mensajes, col
 
 ## Cambiar el texto
 
-- El archivo `templates/system_v0.md` contiene únicamente el texto que recibe el modelo: sin cabecera, sin variables y con las secciones marcadas con `## `.
-- Durante el Sprint 1 el texto de `v0` puede cambiar. Todo cambio entra por PR y lo revisa la otra persona, que comprueba la seguridad.
+- Cada plantilla (`templates/system_v0.md`, `templates/system_v1.md`) contiene únicamente el texto que recibe el modelo: sin cabecera, sin variables y con las secciones marcadas con `## `.
+- La aplicación sirve la `v1` (ACO-041): la `v0` más la regla del historial no fiable, en «Instrucciones incrustadas», y la explicación de `[MARCA_USUARIO]` (ADR-027), en «Etiquetas de anonimización».
+- La `v0` se conserva sin cambios: `load_prompt("system", "v0")` la sigue devolviendo y un test fija su huella, así que cualquier cambio en ella hace fallar la suite.
+- Todo cambio de texto entra por PR y lo revisa la otra persona, que comprueba la seguridad.
 - Los tests de `backend/tests/prompts/` comprueban las secciones, su orden, las anclas mínimas, los delimitadores y la longitud. Si un cambio elimina una regla, fallan.
 
 ## Versión nueva
 
-Una versión nueva se añade como archivo nuevo (por ejemplo `templates/system_v1.md`), sin borrar el anterior, y se cambia `SYSTEM_PROMPT_VERSION` en `loader.py`.
+Una versión nueva se añade como archivo nuevo (por ejemplo `templates/system_v2.md`), sin borrar ni reescribir el anterior, y se cambia `SYSTEM_PROMPT_VERSION` en `loader.py`. Cambiar la versión servida exige volver a ejecutar los casos de ACO-052.
 
 ## Empaquetado
 
