@@ -33,6 +33,8 @@ const LOW_CONFIDENCE: AnonymizationResult = {
 const LABEL = 'Documento (.txt, .pdf, .jpg o .png)'
 const FORMAT_ERROR =
   'El formato del documento no es compatible. Usa un PDF, un JPG o un PNG.'
+const LOCAL_FORMAT_ERROR =
+  'El formato del documento no es compatible. Usa un TXT, un PDF, un JPG o un PNG.'
 
 afterEach(cleanup)
 
@@ -85,7 +87,7 @@ describe('UploadPage', () => {
     expect(container.querySelector('main, header, nav, footer')).toBeNull()
   })
 
-  it('rechaza una extensión no admitida con el mensaje del 415 y sin llamar al API', async () => {
+  it('rechaza una extensión no admitida con un aviso local y sin llamar al API', async () => {
     const anonymize = vi.fn<AnonymizeText>()
     const anonymizeFile = vi.fn<AnonymizeFile>()
     render(
@@ -99,7 +101,9 @@ describe('UploadPage', () => {
     selectFile(new File(['contenido'], 'documento.docx'))
     await submit()
 
-    expect((await screen.findByRole('alert')).textContent).toBe(FORMAT_ERROR)
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      LOCAL_FORMAT_ERROR,
+    )
     expect(anonymize).not.toHaveBeenCalled()
     expect(anonymizeFile).not.toHaveBeenCalled()
   })

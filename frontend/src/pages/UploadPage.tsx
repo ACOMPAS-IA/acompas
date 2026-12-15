@@ -23,8 +23,12 @@ const MAX_UPLOAD_BYTES = 20_000_000
 const TEXT_EXTENSION = '.txt'
 const FILE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png'] as const
 
-const FORMAT_ERROR =
+// El literal del 415 (ACO-057, tabla 8.3). El rechazo local no reutiliza este
+// texto: el `.txt` también se admite, así que el aviso local lo nombra.
+const SERVER_FORMAT_ERROR =
   'El formato del documento no es compatible. Usa un PDF, un JPG o un PNG.'
+const LOCAL_FORMAT_ERROR =
+  'El formato del documento no es compatible. Usa un TXT, un PDF, un JPG o un PNG.'
 const TEXT_LIMIT_ERROR = 'El documento supera el máximo de 30 000 caracteres.'
 const FILE_LIMIT_ERROR = 'El documento supera el máximo de 20 MB.'
 const ENCODING_ERROR = 'El fichero no está codificado en UTF-8.'
@@ -34,7 +38,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_request: 'No se ha podido procesar la petición. Inténtalo de nuevo.',
   text_too_long: TEXT_LIMIT_ERROR,
   file_too_large: FILE_LIMIT_ERROR,
-  unsupported_format: FORMAT_ERROR,
+  unsupported_format: SERVER_FORMAT_ERROR,
   extraction_not_configured:
     'El servicio de extracción no está disponible. Avisa al equipo.',
   anonymization_not_configured:
@@ -159,7 +163,7 @@ export function UploadPage({
     const isText = extension === TEXT_EXTENSION
 
     if (!isText && !isFileExtension(extension)) {
-      setError(FORMAT_ERROR)
+      setError(LOCAL_FORMAT_ERROR)
       return
     }
 
