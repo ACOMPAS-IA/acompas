@@ -605,42 +605,42 @@ Quedan nuevas o reformuladas: el valor concreto de los dos catálogos de motivos
 - Los SHA-256 del §2 del MANIFIESTO son los de `6bb7757`; las versiones que no cambian (Plan de Proyecto v0.22, Plan de Trabajo v0.16, Documento Operativo Sprint 1 v0.7 y Estrategia v0.11) conservan su hash.
 - Cambian las nueve piezas, `MANIFIESTO.md`, `INFORME-GENERACION.md` y las filas del registro de seguimientos que esta pasada arregla. `AGENTS.md`, `docs/adr/`, `docs/aco/` y el código no cambian.
 
-## Regeneración (modo B) — 14 de diciembre de 2026 (#254)
+## Regeneración (modo B) — 14 de diciembre de 2026 (#254), cerrada el 15 de diciembre
 
-Motivo: la decisión conjunta #254 (12 de diciembre de 2026, con la enmienda del 14 que devuelve ACO-039 al sprint) cambia el alcance de la demo del 21 —interna, en local y con documentos sintéticos—, traspasa siete ACO al Sprint 3 y fija el cierre del Sprint 2 el 23 de diciembre. El Documento Operativo Sprint 2 pasa a v0.6 y esta pasada lo compila, junto con ADR-030, aprobado el 14 de diciembre. No es una pasada completa: solo se regeneran las piezas que dependen de la planificación del sprint —01, 08 y 09—, porque el cambio no toca reglas de negocio, datos ni contratos.
+Motivo: la decisión conjunta #254 (12 de diciembre de 2026, con la enmienda del 14 que devuelve ACO-039 al sprint) cambia el alcance de la demo del 21 —interna, en local y con documentos sintéticos—, traspasa siete ACO al Sprint 3 y fija el cierre del Sprint 2 el 23 de diciembre. El Documento Operativo Sprint 2 pasa a v0.6 y esta pasada lo compila, junto con ADR-030 y ADR-032, aprobados el 14 de diciembre; la revisión del 15 de diciembre cierra las cifras de carga, el estado de ACO-039 y ACO-041 y el de ADR-032, y la v0.6 entra en `main` de `acompas-fuentes` con la PR #17 (`15d1b3c`). No es una pasada completa: solo se regeneran las piezas que dependen de la planificación del sprint —01, 08 y 09—, porque el cambio no toca reglas de negocio, datos ni contratos.
 
 ### Fuentes e instantáneas
 
 | Fuente | Versión | SHA-256 |
 |---|---|---|
-| Documento Operativo Sprint 2 | v0.6 | `70eea65d369a2c7280c18eb0b705c12c524a6310bad374983c22a9fc75461a1b` |
+| Documento Operativo Sprint 2 | v0.6 | `810c22c80ef31906b483aa4474f9452b2743f9eceba321a3a41de488223bc789` |
 
-Instantánea de `acompas-fuentes`: `6bb7757` para las dieciséis fuentes que no cambian. El Documento Operativo Sprint 2 v0.6 está en `acompas-fuentes` #17 (commit `d0a4d95`), pendiente de merge al escribir esta pasada; su hash es el del fichero de esa PR. `docs/adr/` está en `b7bd222` (ADR-001 a ADR-030) y `docs/aco/` en `aa2c512` (39 fichas).
+Instantánea de `acompas-fuentes`: `6bb7757` para las dieciséis fuentes que no cambian y `15d1b3c` para el Documento Operativo Sprint 2 v0.6 (squash de la PR #17 en `main`, 15 de diciembre), con `sha256sum -c SHA256SUMS`: 17/17. `docs/adr/` está en `e664889` (ADR-001 a ADR-030 y ADR-032; ADR-031 y ADR-033 siguen en revisión) y `docs/aco/` en `aa2c512` (39 fichas).
 
 ### Piezas actualizadas
 
 | Pieza | Regenerada | Motivo (cruce con el MANIFIESTO §4) | Cambios principales |
 |---|---|---|---|
 | 01-PRODUCTO | Sí | Documento Operativo Sprint 2 v0.6 §13 | Nota de discrepancia abierta: el Plan de Proyecto §4 mantiene la Demo ACANPAN 1 con documentos reales y plan B, y el Documento Operativo registra la demo del 21 interna y con sintéticos y no decide nada sobre ACANPAN |
-| 08-PLAN | Sí | Documento Operativo Sprint 2 v0.6 §5, §6, §8, §9, §13 y §14; ADR-030 | Ventana al 23 de diciembre y capacidad ≈293 h (techo ≈235 h); matriz de trece filas, con siete ACO traspasados al Sprint 3 y ACO-039 en el sprint; ACO-056 sin 053, 054 ni 055 y ACO-036 con ACO-043; tabla de ADR con ADR-029 a ADR-033; recorte; demo del 21; D-07 no cumplido |
+| 08-PLAN | Sí | Documento Operativo Sprint 2 v0.6 §5, §6, §8, §9, §13 y §14; ADR-030; ADR-032 | Ventana al 23 de diciembre y capacidad ≈293 h (techo ≈235 h); matriz de trece filas, con siete ACO traspasados al Sprint 3, ACO-039 con el BUILD en revisión y ACO-041 mergeado el 14 de diciembre; carga de 45–60 h hechas y 38–52 h por hacer (34–46 de Miguel y 4–6 de Luis); ACO-056 sin 053, 054 ni 055 y ACO-036 con ACO-043; tabla de ADR con ADR-029 a ADR-033 y ADR-032 aprobado el 14 de diciembre; recorte; demo del 21; D-07 no cumplido |
 | 09-TESTS | Sí | Documento Operativo Sprint 2 v0.6 §14 | D-07 se cierra no cumplido en el Sprint 2 y ACO-033 pasa al Sprint 3; T-32 actualizada |
 | MANIFIESTO | Sí | Estrategia §3 y §4.2 | Versiones, hashes e instantánea; ADR y fichas del commit; cuestiones abiertas y detenciones |
 | 02 a 07 y `AGENTS.md` | No | El cambio es de planificación y no altera reglas de negocio, datos ni contratos | — |
 
 ### Cuestiones que se cierran y cuestiones nuevas
 
-Se cierran el plan B de la demo (#254 lo descarta) y la fecha de la demo (el 21 de diciembre). Queda nueva la demo con ACANPAN —si habrá, cuándo y en qué formato— y sigue abierta ADR-033 (#258), que bloquea ACO-043.
+Se cierran el plan B de la demo (#254 lo descarta) y la fecha de la demo (el 21 de diciembre). Queda nueva la demo con ACANPAN —si habrá, cuándo y en qué formato— y siguen abiertas ADR-033 (#258), que bloquea ACO-043, y ADR-031 (#247). El diseño preparatorio del RAG queda como discrepancia abierta con la Arquitectura para la planificación del Sprint 3.
 
 ### Hallazgos
 
 - **El Plan de Proyecto §4 sigue describiendo la Demo ACANPAN 1 con documentos reales y plan B.** El Documento Operativo Sprint 2 v0.6 §13 registra que la demo del 21 es interna y con sintéticos y que no hay decisión sobre una demo con ACANPAN. Esta pasada no modifica el Plan de Proyecto; 01-PRODUCTO y 08-PLAN recogen la discrepancia. Se anota como fila del registro.
 - **ACO-036 conserva «Pendiente de re-aprobación en #237» en su encabezado**, y la PR #237 se mergeó el 14 de diciembre. La ficha no se toca en esta pasada; se anota como fila del registro.
-- **ACO-041 se mergeó el 15 de diciembre (#232), después de la instantánea de la v0.6.** La fuente todavía lo cuenta entre las 52–70 h pendientes (6–8 h de Luis) y el plan de la semana lo pone en paralelo; el índice, que se genera sobre `main`, ya lo muestra hecho. No se corrige la fuente en esta pasada: se anota como fila del registro.
-- **ADR-029 y ADR-030 no constan en el registro del Plan de Trabajo §9**, que llega a ADR-028; la pasada de fuentes pendiente es #248. Se anota como fila del registro.
+- **ADR-029, ADR-030 y ADR-032 no constan en el registro del Plan de Trabajo §9**, que llega a ADR-028; la pasada de fuentes pendiente es #248. Se anota como fila del registro.
+- **ADR-032, aprobado el 14 de diciembre, mantiene dos frases que atan ACO-056 a ACO-054** contra #254 §3 y admite `Report-Only` en local o ensayo sin precisar el sentido con la demo local del 21; se anotan como filas del registro.
 
 ### Verificación
 
 - `python3 scripts/indice.py --check` y `python3 scripts/seguimientos.py --check`: sin errores.
-- `sha256sum -c SHA256SUMS` en `~/projects/acompas-fuentes` sobre `main`: 17/17; el hash de la v0.6 es el del fichero de la PR #17.
+- `sha256sum -c SHA256SUMS` en `~/projects/acompas-fuentes` sobre `main`: 17/17; el hash de la v0.6 es `810c22c8…` (commit `15d1b3c`).
 - Los SHA-256 del §2 del MANIFIESTO: el del Documento Operativo Sprint 2 es el de la v0.6; los demás conservan el de `6bb7757`.
 - Cambian 01, 08, 09, `MANIFIESTO.md`, `INFORME-GENERACION.md`, `docs/aco/sprints.toml`, `docs/indice.md` y las filas de seguimientos. `AGENTS.md`, `docs/adr/`, las fichas de `docs/aco/` y el código no cambian.

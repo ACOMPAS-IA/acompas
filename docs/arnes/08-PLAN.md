@@ -181,13 +181,13 @@ La Definition of Done es **única**: la del Plan de Trabajo §10. El Documento O
 
 **Ventana y capacidad.** Del 10 de noviembre al 23 de diciembre de 2026 (#254): 44 días naturales, de los que 32 son laborables de lunes a viernes. Se descuentan dos días no laborables —7 de diciembre, traslado del 6, que cae en domingo, y 8 de diciembre, festivo— y quedan 30 días laborables útiles. Capacidad teórica ≈293 h —Miguel ≈240 h a 40 h/semana; Luis ≈53 h, con 10 h/semana hasta el 8 de diciembre y 7 h/semana desde el 9 (#168)—; techo al 80 % ≈235 h (Miguel ≈192 h, Luis ≈43 h), con el tiempo de revisión dentro del 80 % (decisión #144, punto A). *(§5)*
 
-**Carga comprometida.** Las trece filas de la matriz suman 83–112 h de ACO: 31–42 h ya hechas (ACO-034, 035, 037, 038 y 047) y 52–70 h por hacer —42–56 de Miguel y 10–14 de Luis—. Hasta el 21, Miguel tiene 51–58 h disponibles al 80 % y Luis unas 14 h a 7 h/semana; en el peor caso Miguel va al límite y Luis no tiene margen para las revisiones, que salen también de esas 14 h. Siete filas —56–74 h— pasan al Sprint 3: ACO-033, 040, 042, 045, 053, 054 y 055. *(§8)*
+**Carga comprometida.** Las trece filas de la matriz suman 83–112 h de ACO: 45–60 h ya hechas —ACO-034, 035, 037, 038 y 047 mergeados, ACO-041 mergeado el 14 de diciembre (#232) y ACO-039 con el BUILD en revisión (#259)— y 38–52 h por hacer: 34–46 de Miguel y 4–6 de Luis (ACO-044). Del 15 al 21 quedan cinco días laborables: 32 h al 80 % para 34–46 h de trabajo, así que el plan no cabe en el tiempo que queda al 80 % y el miércoles 16 se decide qué cae con el orden de recorte; desde el 15 Luis tiene unas 7 h para 4–6 h de ACO propios (ACO-044) y las revisiones de seis ACO. Frente al techo de ≈235 h, que cubre la ventana entera, el conjunto del sprint queda holgado. Siete filas —56–74 h— pasan al Sprint 3: ACO-033, 040, 042, 045, 053, 054 y 055. *(§6, §8)*
 
 **Regla de fila.** Un ACO entra en la matriz cuando tiene estimación, responsable, revisión y dependencias. La ficha puede estar en curso si la decisión que crea el ACO ya lo nombra y le fija el número. Una fila con la estimación en blanco no es una fila.
 
 **Regla de numeración.** Un ACO recibe número cuando entra en la matriz aprobada, no antes; la reserva de un número no crea el ACO.
 
-**La matriz.** Trece filas, una por ACO, con estimación, responsable, revisión y dependencias. Las veinte filas de la v0.5 se recortan a trece por la decisión conjunta #254 (12 de diciembre de 2026): siete pasan al Sprint 3 y ACO-039 se queda en el sprint con el BUILD ya hecho (#259), como enmienda del 14 de diciembre. ACO-056 deja de depender de ACO-053, 054 y 055; ACO-036 añade ACO-043. *(§6)*
+**La matriz.** Trece filas, una por ACO, con estimación, responsable, revisión y dependencias. Las veinte filas de la v0.5 se recortan a trece por la decisión conjunta #254 (12 de diciembre de 2026): siete pasan al Sprint 3 y ACO-039 se queda en el sprint con el BUILD en revisión (#259), como enmienda del 14 de diciembre. ACO-056 deja de depender de ACO-053, 054 y 055 —lo confirma ADR-032, aprobado el 14 de diciembre: la demo del 21 no depende de la CSP—, y ACO-036 añade ACO-043. *(§6)*
 
 | ACO | Trabajo | Responsable | Soporte / revisión | Estimación | Dependencias |
 |---|---|---|---|---|---|
@@ -205,7 +205,7 @@ La Definition of Done es **única**: la del Plan de Trabajo §10. El Documento O
 | 056 | Demo ACANPAN: recorrido, textos y ensayo | Miguel | Luis | 6–8 h | ACO-036, ACO-043, ACO-044, ACO-046, ACO-057; #161 |
 | 057 | Subida de PDF, JPG y PNG desde la interfaz | Miguel | Luis | 4–6 h | ACO-035; #209 |
 
-**Traspasados al Sprint 3** (desde el 7 de enero de 2027, #254): ACO-033 (12–16 h), 040 (12–16 h), 042 (8–10 h), 045 (4–6 h), 053 (8–10 h), 054 (8–10 h) y 055 (4–6 h); 56–74 h. Nada se tira: ACO-033 es lo primero del S3; 040, 053 y 054 son salvaguardas de documentos reales y vuelven cuando vuelvan los reales; 045 es el multi-documento; 042 es el clasificador de intención. ACO-039 se queda en el S2 con el BUILD ya hecho (#259): no suma horas a Miguel y su revisión sale de las 7 h/semana de Luis, por delante de la ficha de ACO-044. *(§6)*
+**Traspasados al Sprint 3** (desde el 7 de enero de 2027, #254): ACO-033 (12–16 h), 040 (12–16 h), 042 (8–10 h), 045 (4–6 h), 053 (8–10 h), 054 (8–10 h) y 055 (4–6 h); 56–74 h. Nada se tira: ACO-033 es lo primero del S3; 040, 053 y 054 son salvaguardas de documentos reales y vuelven cuando vuelvan los reales; 045 es el multi-documento; 042 es el clasificador de intención. ACO-039 se queda en el S2 con el BUILD en revisión (#259): sus horas ya están consumidas y no cuentan como carga pendiente de Miguel, y su revisión sale de las 7 h/semana de Luis, por delante de la ficha de ACO-044. *(§6)*
 
 **Cadena de la demo.** #249/#258 → 043 → 044 y 036 → 046 → 056. ACO-043 depende de ADR-030 (#249, mergeado el 14 de diciembre) y de ADR-033 (#258, en revisión). Si 043 no está mergeado el miércoles 16, ACO-044 no llega a la demo y se dice ese día. *(§6)*
 
@@ -223,10 +223,10 @@ La Definition of Done es **única**: la del Plan de Trabajo §10. El Documento O
 | ADR-029 · Rotación y revocación de refresh tokens y duración de la sesión (#234) | Miguel | ACO-053 (S3) |
 | ADR-030 · El texto anonimizado se guarda en PostgreSQL (#249, mergeado el 14-D) | Miguel | ACO-043, ACO-036 |
 | ADR-031 · Lista negra de contraseñas en Keycloak (#247, en revisión) | Miguel | ACO-053 (S3) |
-| ADR-032 · Política de CSP del frontend (#252, en revisión) | Miguel | ACO-054 (S3) |
+| ADR-032 · Política de CSP del frontend (#252, aprobado el 14 de diciembre) | Miguel | ACO-054 (S3) |
 | ADR-033 · Ciclo de vida del documento anonimizado (#258, en revisión) | Miguel | ACO-043 |
 
-**Si el cuadre se rompe.** Se aplica #144 (punto B) y el criterio de recorte, empezando por lo que más dependencias externas tenga. Con el corte de #254 ya hecho, el primer candidato es ACO-041 (6–8 h, Luis), que no es criterio de la demo; ACO-036, Nivel 3 (10–14 h), es lo último que se toca porque es el centro de la demo.
+**Si el cuadre se rompe.** Se aplica #144 (punto B) y el criterio de recorte, empezando por lo que más dependencias externas tenga. Con el corte de #254 ya hecho y ACO-041 mergeado, lo primero que cae es lo que fija la cadena de la demo: ACO-044 si 043 no llega el miércoles 16, y después lo que más dependencias externas tenga. ACO-036, Nivel 3 (10–14 h), es lo último que se toca porque es el centro de la demo. *(§6)*
 
 **Cómo se decide esta matriz.** El Plan de Trabajo §8 pide acuerdo de los dos para añadir, quitar o mover un ACO o una ficha entre sprints, para reasignar y para superar la disponibilidad acordada. Repartir los bloques que el Plan ya asigna al Sprint 2 no es ninguno de los tres: es la planificación del sprint, y la hace su responsable. Sacar una fila, moverla de sprint o pasar de la disponibilidad acordada sí requiere acuerdo; el corte de esta versión lo fue (#254).
 
@@ -234,13 +234,13 @@ La Definition of Done es **única**: la del Plan de Trabajo §10. El Documento O
 
 - La caché de prompts del gateway (#172): cambia el contrato interno de ACO-027 y la construcción del mensaje de ACO-030 §8.4, así que se ejecuta como ACO con ficha ampliada y se decide en la planificación del Sprint 3. No es criterio de la demo.
 - La cuarta ficha de #139, contradicciones entre documentos: fuera por decisión del responsable del sprint el 18 de noviembre. Su parte difícil es criterio clínico y lo tiene que responder ACANPAN (#183).
-- El diseño preparatorio del RAG: la Arquitectura lo sitúa en el Sprint 2, pero esta matriz no lo incluye y deja libres ACO-048, ACO-049 y ACO-050. Si entra, es una fila de 4–6 h y hay que decirlo antes de cerrar la versión.
+- El diseño preparatorio del RAG: la Arquitectura lo sitúa en el Sprint 2, pero esta matriz no lo incluye y deja libres ACO-048, ACO-049 y ACO-050. Si entra, es una fila de 4–6 h; la v0.6 se cierra sin él y la discrepancia con la Arquitectura queda abierta para la planificación del Sprint 3.
 - La conversación sin documento (#170): Sprint 3, y no antes de que existan el clasificador y los topes.
 - La coherencia de identidades entre documentos y las etiquetas nombradas por el paciente: aplazadas por ADR-012; exigirían un ADR nuevo.
 
 **Colchón y recorte** *(§8)*: si el colchón se consume a mitad de sprint, se aplica la regla de recorte de #144 (punto B); las fechas de la demo y de ACANPAN no se mueven.
 
-**Planificación y seguimiento** *(§9)*. Revisión de mitad de sprint: 15 minutos, una vez, el viernes 4 de diciembre de 2026, anotada como comentario en la Issue de seguimiento (#168); el semáforo es por ACO. La revisión del 8 de diciembre y el corte del 9 quedaron en #168, y la decisión conjunta, en #254 (12 de diciembre). El registro de seguimientos vive en `docs/seguimientos/`, con un fichero por PR y una fila por hallazgo o advertencia; la tabla completa la imprime `scripts/seguimientos.py`. El ciclo de la fila y la fila nacida en otro repositorio los fija el Plan de Trabajo §4 (R-59), y el registro no sustituye a la revisión de mitad de sprint. El plan semanal sigue la ruta crítica #249/#258 → 043 → 044 y 036 → 046 → 056, con ACO-057 y ACO-041 en paralelo y ACO-039 en revisión (#259). Cierre del sprint: 23 de diciembre de 2026; el Sprint 3 empieza el 7 de enero de 2027.
+**Planificación y seguimiento** *(§9)*. Revisión de mitad de sprint: 15 minutos, una vez, el viernes 4 de diciembre de 2026, anotada como comentario en la Issue de seguimiento (#168); el semáforo es por ACO. La revisión del 8 de diciembre y el corte del 9 quedaron en #168, y la decisión conjunta, en #254 (12 de diciembre). El registro de seguimientos vive en `docs/seguimientos/`, con un fichero por PR y una fila por hallazgo o advertencia; la tabla completa la imprime `scripts/seguimientos.py`. El ciclo de la fila y la fila nacida en otro repositorio los fija el Plan de Trabajo §4 (R-59), y el registro no sustituye a la revisión de mitad de sprint. El plan semanal sigue la ruta crítica #249/#258 → 043 → 044 y 036 → 046 → 056, con ACO-057 en paralelo y ACO-039 en revisión (#259). Cierre del sprint: 23 de diciembre de 2026; el Sprint 3 empieza el 7 de enero de 2027.
 
 **Demo del 21 de diciembre** *(§13)*. La decisión conjunta #254 cambia el alcance de la demo del 21: es interna, en local y con documentos sintéticos, y el plan B queda descartado. No se decide si habrá una demo con ACANPAN: no hay fecha, formato ni decisión (#92). El Plan de Proyecto §4 sigue describiendo la Demo ACANPAN 1 con documentos reales y plan B; esta pieza no modifica el Plan de Proyecto y la discrepancia queda abierta. El recorrido y el guion se fijan en #161.
 
@@ -253,4 +253,4 @@ La Definition of Done es **única**: la del Plan de Trabajo §10. El Documento O
 | Valores concretos de `MOTIVO_SOLICITUD` y `MOTIVO_RESOLUCION`: los fija la ficha de UC-23/UC-24; hasta entonces no se construye el selector. | ADR-021; Wireframes 8, 9 y 10 |
 | Demo con ACANPAN: si habrá, cuándo y en qué formato. La demo del 21 de diciembre es interna y con sintéticos (#254); el hito del Plan de Proyecto sigue escrito con documentos reales. | Documento Operativo Sprint 2 §12, §13; #92, #254 |
 | ADR-033, ciclo de vida del documento anonimizado: en revisión (#258); bloquea ACO-043. | Documento Operativo Sprint 2 §6, §12; #258 |
-| Diseño preparatorio del RAG: la Arquitectura lo sitúa en el Sprint 2, pero la matriz no lo incluye y deja libres ACO-048 a ACO-050. Si entra, es una fila de 4–6 h. | Documento Operativo Sprint 2 §6; Arquitectura §14 |
+| Diseño preparatorio del RAG: la Arquitectura lo sitúa en el Sprint 2, pero la matriz no lo incluye y deja libres ACO-048 a ACO-050. Si entra, es una fila de 4–6 h; la v0.6 se cierra sin él y la discrepancia queda abierta para la planificación del Sprint 3. | Documento Operativo Sprint 2 §6; Arquitectura §14 |
