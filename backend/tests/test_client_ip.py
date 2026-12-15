@@ -45,12 +45,13 @@ def test_sin_cabecera_devuelve_el_par() -> None:
     assert client_ip("10.0.0.2", "", PROXY) == "10.0.0.2"
 
 
-def test_valor_invalido_se_descarta() -> None:
-    """Un valor que no es IP se descarta y se sigue con el anterior (regla 4)."""
+def test_valor_invalido_detiene_el_recorrido() -> None:
+    """Un valor que no es IP devuelve `None` y no se salta hacia la izquierda
+    (regla 4): ese salto puede haberlo escrito el cliente."""
+    assert client_ip("10.0.0.2", "203.0.113.7, no-es-ip", PROXY) is None
     assert (
-        client_ip("10.0.0.2", "203.0.113.7, no-es-ip", PROXY) == "203.0.113.7"
+        client_ip("10.0.0.2", "203.0.113.7, 10.0.0.3, unknown", PROXY) is None
     )
-    # Si no queda ninguna IP válida, no hay cliente que devolver.
     assert client_ip("10.0.0.2", "no-es-ip", PROXY) is None
 
 

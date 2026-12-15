@@ -46,7 +46,9 @@ def client_ip(
        devuelve el primer valor que no es de confianza.
     3. Si la cabecera falta o está vacía, o todos sus valores son de
        confianza, se devuelve `peer`.
-    4. Un valor que no sea una IP se descarta; si no queda ninguno, `None`.
+    4. Un valor que no sea una IP detiene el recorrido y devuelve `None`: no
+       se puede saber si ese salto era de confianza ni confiar en los valores
+       de su izquierda.
     """
     direccion_par = _direccion(peer)
     if direccion_par is None:
@@ -62,19 +64,15 @@ def client_ip(
     if not valores:
         return str(direccion_par)
 
-    validos = 0
     for valor in reversed(valores):
         direccion = _direccion(valor)
         if direccion is None:
-            continue
-        validos += 1
+            return None
         if not _es_de_confianza(direccion, redes):
             return str(direccion)
 
-    # Un valor inválido no es un salto de confianza: si no queda ninguna IP,
-    # no hay nada que devolver (regla 4). Si todas eran de confianza, el
-    # cliente es el par (regla 3).
-    return str(direccion_par) if validos else None
+    # Todas las entradas son de confianza: el cliente es el par (regla 3).
+    return str(direccion_par)
 
 
 def _direccion(valor: str | None) -> Direccion | None:
