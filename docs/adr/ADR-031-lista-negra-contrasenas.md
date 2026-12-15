@@ -6,7 +6,7 @@ Sustituido por: —
 
 Origen: decisión conjunta #239, abierta el 7 de diciembre de 2026, con el veredicto favorable de L0C84 del 8 de diciembre y un plazo de 48 h que vence el 9 de diciembre de 2026 a las 13:55. La decisión recoge la deuda que dejó #72 en el Sprint 1 (PR #71): ACO-012 P5 se aprobó sin lista negra y el riesgo se aceptó por escrito. La implementa ACO-053 (#186), parte #72. Este ADR fija la decisión y su frontera; el realm, el Compose, el montaje, la documentación del realm y la comprobación son de ACO-053, no de esta PR.
 
-Relacionados: ADR-011 (autenticación y autorización; deja fuera la política de contraseñas), ADR-009 y ADR-017 (lista blanca del piloto), ADR-008 (sin datos reales hasta salvaguardas), ADR-029 (rotación y revocación de refresh tokens); ACO-012 (P5, AC-05 y AC-07), ACO-053 (implementación); #72, #73, #122, #186, #235 (CSP, ADR-030) y #239.
+Relacionados: ADR-011 (autenticación y autorización; deja fuera la política de contraseñas), ADR-009 y ADR-017 (lista blanca del piloto), ADR-008 (sin datos reales hasta salvaguardas), ADR-029 (rotación y revocación de refresh tokens); ACO-012 (P5, AC-05 y AC-07), ACO-053 (implementación); #72, #73, #122, #186, #235 (CSP, ADR-032) y #239.
 
 ## Contexto
 
@@ -81,14 +81,13 @@ No se añade ningún requisito más: ni historial, ni caducidad, ni longitud may
 - **El fichero entra en el repositorio con su licencia.** Son unos 816 KB versionados y un aviso de copyright que debe acompañarlos; no hay dependencia nueva del stack ni descarga en la construcción.
 - **La recarga del fichero tarda hasta 60 s.** El fichero se monta en solo lectura y no se edita en caliente; si algún día se actualiza sin reiniciar, la escritura debe ser atómica y la recarga no es inmediata.
 - **ADR-011 no se toca.** Este ADR amplía la política que ADR-011 dejó fuera de su decisión; no cambia el flujo OIDC, los clientes ni el resto del realm.
-- **El número 030 no es de este ADR.** Está reservado a la CSP de #235; este es el 031.
 
 ## Fuera de esta decisión
 
 - **Historial, caducidad, longitud y reglas de composición:** fuera de #72 y de esta decisión.
 - **#73 (rotación y revocación) y #122 (renovación concurrente):** ADR-029 y ACO-053.
 - **Bloqueo por intentos, CAPTCHA y MFA:** ya decididos (ACO-012 P4 y P7) o fuera de alcance.
-- **La CSP:** #235, con ADR-030.
+- **La CSP:** #235, con ADR-032.
 - **La ficha, la estimación y el calendario de ACO-053:** la matriz del Documento Operativo del sprint.
 - **Cambiar de Keycloak o de versión.**
 - **La implementación del realm, el Compose, el README y `check-realm.sh`:** ACO-053 (#186), dentro de lo que fija este ADR.
