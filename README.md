@@ -57,6 +57,57 @@ of their host operating system.
 Python, PostgreSQL and Node.js do not need to be installed directly on
 the host for the standard development workflow.
 
+### Windows and WSL2
+
+Windows does not include WSL or a Linux distribution by default. Docker
+Desktop needs both to run the project's containers properly.
+
+Install Ubuntu first from **PowerShell as Administrator** (requires
+Windows 10 version 2004 / build 19041 or Windows 11):
+
+```bash
+wsl --install -d Ubuntu
+```
+
+Restart your computer when prompted. The first time Ubuntu opens, it
+will ask you to create a Linux username and password. Then verify that
+Ubuntu is running on WSL version 2:
+
+```bash
+wsl -l -v
+```
+
+The VERSION column must show 2. If it shows 1, switch it with:
+
+```bash
+wsl --set-version Ubuntu 2
+```
+
+If WSL2 fails to start, make sure hardware
+virtualization is enabled in your BIOS/UEFI.
+
+Next, tell Docker Desktop to connect with your Linux environment. Open
+Docker Desktop > Settings > Resources > WSL integration, enable the
+toggle for Ubuntu, and click Apply & restart.
+
+With Docker Desktop open, verify from your Ubuntu terminal that Docker
+responds without errors:
+
+```bash
+docker ps
+```
+
+Always store the repository inside the Linux file system (for example,~/acompas),
+never on the Windows drive (/mnt/c/...). Accessing files across the Windows-Linux
+boundary significantly slows down Docker and causes file permission issues.
+
+To keep Linux line breaks (LF) and avoid conversion issues to the Windows format
+(CRLF), set up Git on Ubuntu:
+
+```bash
+git config --global core.autocrlf input
+```
+
 ### SSH keys
 
 Cloning uses SSH, and **each person uses their own key**, registered in their
@@ -349,6 +400,7 @@ the Docker environment starts correctly.
 - **Miguel Martínez** — Founder and project lead.
 - **Javier Pérez** — Technical advisor and team support.
 - **Luis del Olmo** — AI and natural language processing.
+- **Candela Prieto** — Information retrieval and RAG.
 
 We are looking to grow our team of technical volunteers, especially in
 backend and frontend. If you are interested in contributing, please

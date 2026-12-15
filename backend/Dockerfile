@@ -149,6 +149,14 @@ PY
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
 
+# Migraciones y su configuración (ACO-038, #244). Van antes de `app` y `tests`
+# porque cambian poco: así un cambio de código no las vuelve a copiar. Sin
+# `alembic.ini` en la raíz, `tests/db/conftest.py` no encuentra
+# `script_location` dentro del contenedor y los tests del esquema fallan; sin
+# `alembic/`, la imagen tampoco puede aplicar `alembic upgrade head`.
+COPY alembic.ini .
+COPY alembic ./alembic
+
 COPY app ./app
 COPY tests ./tests
 

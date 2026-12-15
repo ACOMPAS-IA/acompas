@@ -59,6 +59,58 @@ equipo anfitrión.
 Para el flujo de desarrollo estándar no es necesario instalar
 directamente Python, PostgreSQL ni Node.js en el equipo anfitrión.
 
+### Windows y WSL2
+
+Windows no incluye WSL ni una distribución de Linux por defecto. Docker
+Desktop necesita ambos elementos para ejecutar los contenedores del
+proyecto correctamente.
+
+Instala primero Ubuntu desde **PowerShell como administrador**
+(requiere Windows 10 versión 2004 / build 19041 o Windows 11):
+
+```bash
+wsl --install -d Ubuntu
+```
+
+Reinicia el equipo cuando te lo pida. Al abrir Ubuntu por primera vez,
+te pedirá crear un usuario y una contraseña de Linux. Después,
+comprueba que Ubuntu se ejecuta sobre la versión 2 de WSL:
+
+```bash
+wsl -l -v
+```
+
+La columna VERSION debe mostrar 2. Si aparece 1, corrígelo con:
+
+```bash
+wsl --set-version Ubuntu 2
+```
+
+Si WSL2 no arranca, asegúrate de tener
+activada la virtualización en la BIOS/UEFI.
+
+A continuación, indica a Docker Desktop que utilice ese entorno Linux. Abre
+Docker Desktop > Settings > Resources > WSL integration, activa el
+interruptor de Ubuntu y pulsa en Apply & restart.
+
+Con Docker Desktop abierto, comprueba desde la terminal de Ubuntu que
+Docker responde sin errores:
+
+```bash
+docker ps
+```
+
+Guarda siempre el repositorio dentro del sistema de archivos de Linux
+(por ejemplo, en ~/acompas) y nunca en el disco de Windows (/mnt/c/...). Trabajar
+entre ambos sistemas ralentiza mucho Docker y provoca errores de permisos en los archivos.
+
+Para conservar los saltos de línea de Linux (LF) y evitar problemas de conversión
+al formato de Windows (CRLF), configura Git dentro de Ubuntu:
+
+```bash
+git config --global core.autocrlf input
+```
+
 ### Claves SSH
 
 El clonado usa SSH, y **cada persona usa su propia clave**, registrada en su
@@ -353,6 +405,7 @@ pasan correctamente y que el entorno Docker se inicia sin errores.
 - **Miguel Martínez** — Fundador y responsable del proyecto.
 - **Javier Pérez** — Consultor técnico y acompañamiento al equipo.
 - **Luis del Olmo** — IA y procesamiento del lenguaje natural.
+- **Candela Prieto** — Recuperación de información y RAG.
 
 Buscamos ampliar nuestro equipo técnico de voluntarios, sobre todo en
 backend y frontend. Si estás interesado en colaborar, ponte en contacto

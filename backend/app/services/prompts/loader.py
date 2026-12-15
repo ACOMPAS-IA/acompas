@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .models import PromptTemplate
 
-SYSTEM_PROMPT_VERSION = "v0"
+SYSTEM_PROMPT_VERSION = "v1"
 
 DOCUMENT_OPEN_TAG = "<documento_clinico>"
 DOCUMENT_CLOSE_TAG = "</documento_clinico>"
