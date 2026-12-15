@@ -613,9 +613,9 @@ Motivo: la decisión conjunta #254 (12 de diciembre de 2026, con la enmienda del
 
 | Fuente | Versión | SHA-256 |
 |---|---|---|
-| Documento Operativo Sprint 2 | v0.6 | `56b9a631e777491020a7fe8a30dce619c077db2dcb54cf4577e5a540cdea67e5` |
+| Documento Operativo Sprint 2 | v0.6 | `70eea65d369a2c7280c18eb0b705c12c524a6310bad374983c22a9fc75461a1b` |
 
-Instantánea de `acompas-fuentes`: `6bb7757` para las dieciséis fuentes que no cambian. El Documento Operativo Sprint 2 v0.6 está en `acompas-fuentes` #17 (commit `817afd1`), pendiente de merge al escribir esta pasada; su hash es el del fichero de esa PR. `docs/adr/` está en `b7bd222` (ADR-001 a ADR-030) y `docs/aco/` en `aa2c512` (39 fichas).
+Instantánea de `acompas-fuentes`: `6bb7757` para las dieciséis fuentes que no cambian. El Documento Operativo Sprint 2 v0.6 está en `acompas-fuentes` #17 (commit `d0a4d95`), pendiente de merge al escribir esta pasada; su hash es el del fichero de esa PR. `docs/adr/` está en `b7bd222` (ADR-001 a ADR-030) y `docs/aco/` en `aa2c512` (39 fichas).
 
 ### Piezas actualizadas
 

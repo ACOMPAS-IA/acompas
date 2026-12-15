@@ -117,11 +117,11 @@ Estado de las fichas en el commit del manifiesto:
 
 | Estado de la ficha | ACO |
 |---|---|
-| Ficha ejecutable con criterios confirmados en la revisión de su PR | 011, 012, 013, 014, 016, 017, 018, 019, 022, 023, 024, 025, 026, 027, 028, 029, 030, 031, 032 (con la presentación del resultado, P8, revisada en #149), 034 (#208), 035 (#210), 036 (#237), 047 (#213), 051, 052 |
+| Ficha ejecutable con criterios confirmados en la revisión de su PR | 011, 012, 013, 014, 016, 017, 018, 019, 022, 023, 024, 025, 026, 027, 028, 029, 030, 031, 032 (con la presentación del resultado, P8, revisada en #149), 034 (#208), 035 (#210), 041 (#232), 047 (#213), 051, 052 |
 | Ficha revisada, con puntos confirmados y la ejecución de P9 y P10 anotada | 015 |
 | Ficha ejecutable (criterios AC-01…AC-09, tests, componentes y BLOQUEO), sin indicación expresa de estado | 021 |
 | Ficha con criterios propuestos por el responsable, pendientes de confirmar en la revisión de su PR | 038 |
-| Ficha de alcance | 020, 033, 039, 041, 053, 057 |
+| Ficha de alcance | 020, 033, 036, 039, 040, 053, 057 |
 | Ficha histórica: entregada antes de las fichas; no reconstruye criterios de aceptación, estimación, responsable, revisión ni dependencias | 001, 006, 007 |
 
 Las fichas del Sprint 2 que no figuran en la tabla no existen todavía: su fila de la matriz (§7) da la estimación, el responsable, la revisión y las dependencias, pero el alcance y los criterios de aceptación se fijan al ampliar la ficha. El resumen de alcance que sigue es el del Sprint 1; el del Sprint 2 está en cada ficha y en la matriz de §7.
@@ -205,7 +205,7 @@ La Definition of Done es **única**: la del Plan de Trabajo §10. El Documento O
 | 056 | Demo ACANPAN: recorrido, textos y ensayo | Miguel | Luis | 6–8 h | ACO-036, ACO-043, ACO-044, ACO-046, ACO-057; #161 |
 | 057 | Subida de PDF, JPG y PNG desde la interfaz | Miguel | Luis | 4–6 h | ACO-035; #209 |
 
-**Traspasados al Sprint 3** (desde el 7 de enero de 2026, #254): ACO-033 (12–16 h), 040 (12–16 h), 042 (8–10 h), 045 (4–6 h), 053 (8–10 h), 054 (8–10 h) y 055 (4–6 h); 56–74 h. Nada se tira: ACO-033 es lo primero del S3; 040, 053 y 054 son salvaguardas de documentos reales y vuelven cuando vuelvan los reales; 045 es el multi-documento; 042 es el clasificador de intención. ACO-039 se queda en el S2 con el BUILD ya hecho (#259): no suma horas a Miguel y su revisión sale de las 7 h/semana de Luis, por delante de la ficha de ACO-044. *(§6)*
+**Traspasados al Sprint 3** (desde el 7 de enero de 2027, #254): ACO-033 (12–16 h), 040 (12–16 h), 042 (8–10 h), 045 (4–6 h), 053 (8–10 h), 054 (8–10 h) y 055 (4–6 h); 56–74 h. Nada se tira: ACO-033 es lo primero del S3; 040, 053 y 054 son salvaguardas de documentos reales y vuelven cuando vuelvan los reales; 045 es el multi-documento; 042 es el clasificador de intención. ACO-039 se queda en el S2 con el BUILD ya hecho (#259): no suma horas a Miguel y su revisión sale de las 7 h/semana de Luis, por delante de la ficha de ACO-044. *(§6)*
 
 **Cadena de la demo.** #249/#258 → 043 → 044 y 036 → 046 → 056. ACO-043 depende de ADR-030 (#249, mergeado el 14 de diciembre) y de ADR-033 (#258, en revisión). Si 043 no está mergeado el miércoles 16, ACO-044 no llega a la demo y se dice ese día. *(§6)*
 
@@ -240,7 +240,7 @@ La Definition of Done es **única**: la del Plan de Trabajo §10. El Documento O
 
 **Colchón y recorte** *(§8)*: si el colchón se consume a mitad de sprint, se aplica la regla de recorte de #144 (punto B); las fechas de la demo y de ACANPAN no se mueven.
 
-**Planificación y seguimiento** *(§9)*. Revisión de mitad de sprint: 15 minutos, una vez, el viernes 4 de diciembre de 2026, anotada como comentario en la Issue de seguimiento (#168); el semáforo es por ACO. La revisión del 8 de diciembre y el corte del 9 quedaron en #168, y la decisión conjunta, en #254 (12 de diciembre). El registro de seguimientos vive en `docs/seguimientos/`, con un fichero por PR y una fila por hallazgo o advertencia; la tabla completa la imprime `scripts/seguimientos.py`. El ciclo de la fila y la fila nacida en otro repositorio los fija el Plan de Trabajo §4 (R-59), y el registro no sustituye a la revisión de mitad de sprint. El plan semanal sigue la ruta crítica #249/#258 → 043 → 044 y 036 → 046 → 056, con ACO-057 y ACO-041 en paralelo y ACO-039 en revisión (#259). Cierre del sprint: 23 de diciembre de 2026; el Sprint 3 empieza el 7 de enero de 2026.
+**Planificación y seguimiento** *(§9)*. Revisión de mitad de sprint: 15 minutos, una vez, el viernes 4 de diciembre de 2026, anotada como comentario en la Issue de seguimiento (#168); el semáforo es por ACO. La revisión del 8 de diciembre y el corte del 9 quedaron en #168, y la decisión conjunta, en #254 (12 de diciembre). El registro de seguimientos vive en `docs/seguimientos/`, con un fichero por PR y una fila por hallazgo o advertencia; la tabla completa la imprime `scripts/seguimientos.py`. El ciclo de la fila y la fila nacida en otro repositorio los fija el Plan de Trabajo §4 (R-59), y el registro no sustituye a la revisión de mitad de sprint. El plan semanal sigue la ruta crítica #249/#258 → 043 → 044 y 036 → 046 → 056, con ACO-057 y ACO-041 en paralelo y ACO-039 en revisión (#259). Cierre del sprint: 23 de diciembre de 2026; el Sprint 3 empieza el 7 de enero de 2027.
 
 **Demo del 21 de diciembre** *(§13)*. La decisión conjunta #254 cambia el alcance de la demo del 21: es interna, en local y con documentos sintéticos, y el plan B queda descartado. No se decide si habrá una demo con ACANPAN: no hay fecha, formato ni decisión (#92). El Plan de Proyecto §4 sigue describiendo la Demo ACANPAN 1 con documentos reales y plan B; esta pieza no modifica el Plan de Proyecto y la discrepancia queda abierta. El recorrido y el guion se fijan en #161.
 
