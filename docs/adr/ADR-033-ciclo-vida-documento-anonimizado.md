@@ -37,7 +37,7 @@ Estado del repositorio al redactar este ADR: `DOCUMENTO` tiene `paciente_id`, `h
 
 **6. Sin caducidad automática en el S2.** El documento se conserva mientras la cuenta esté activa, hasta que el documento se borre (ACO-040) o el paciente ejerza el derecho al olvido (ADR-025). No hay plazo, ni TTL, ni columna de vencimiento, ni job que purgue documentos: nada que programar y nada que pueda borrar un informe por el paso del tiempo sin que nadie lo pida.
 
-**7. En el S2 se envían en cada turno todos los documentos guardados y validados del paciente.** Hoy el frontend envía el único documento que tiene en memoria; enviar los guardados es un cambio cuyo vehículo es ACO-044 (#261), y el contrato de la petición de conversación no cambia: ya admite hasta tres documentos (ACO-030). Por eso el tope de tres acota también el coste. Elegir hasta tres entre los guardados exige una biblioteca con selección, que es del panel del S3; no se decide aquí.
+**7. En el S2 se envían en cada turno todos los documentos guardados y validados del paciente.** Hoy el frontend envía el único documento que tiene en memoria; enviar los guardados es un cambio cuyo vehículo es ACO-044 (#261); cómo cambia la petición de conversación —el nombre de cada documento, o que el servidor cargue los guardados y validados— lo fija su ficha. Por eso el tope de tres acota también el coste. Elegir hasta tres entre los guardados exige una biblioteca con selección, que es del panel del S3; no se decide aquí.
 
 **8. RAG queda fuera del S2.** No es una alternativa de esta decisión: la fuente lo sitúa en S3+ y añadiría un componente que exige su propio ADR y su decisión conjunta. La tabla `FRAGMENTO_RAG` existe desde ACO-038 y queda vacía. La palanca de coste prevista es la caché de prompts (#172), fuera del Sprint 2 según el plan vigente, con medición antes y después; su ciclo de vida no se decide aquí.
 
@@ -93,7 +93,7 @@ Estado del repositorio al redactar este ADR: `DOCUMENTO` tiene `paciente_id`, `h
 
 - **`docs/aco/ACO-043.md`** (ficha pendiente): recoge el límite, el rechazo atómico y distinguible, y la retención sin caducidad como criterios de aceptación.
 - **`docs/aco/ACO-040.md`**: su «Fuera de alcance» declara que la decisión del ciclo de vida está pendiente y que bloquea el ACO; se corrige en esta PR, junto con las cuatro menciones al «artefacto almacenado» que ADR-030 sustituye por la fila `DOCUMENTO`, y la línea que citaba #138 y ADR-013 pasa a citar ADR-033. El borrado por documento que ya describe es el que liberará la plaza cuando ACO-040 esté operativo (Sprint 3).
-- **`docs/aco/ACO-044.md`** (ficha pendiente, #261): recibe el envío en cada turno de todos los documentos guardados y validados (punto 7) y la cita por el nombre genérico con nombres repetidos.
+- **`docs/aco/ACO-044.md`** (ficha pendiente, #261): recibe el envío en cada turno de todos los documentos guardados y validados, la cita por el nombre genérico con nombres repetidos y cómo cambia el contrato de la petición de conversación (punto 7).
 - **`docs/aco/ACO-046.md`** (ficha pendiente): estado de límite, qué hay guardado y por dónde se pide el borrado.
 - **Casos de Uso UC-04 (subida y límite) y UC-18/UC-07 (gestión y borrado), y `04-INTERFAZ` (pantalla 3 y estado de límite):** encargo a `acompas-fuentes` para la próxima revisión de fuentes.
 - **Documento Operativo Sprint 2 §6:** la fila de ACO-043 y la nota del bloque de borrado, que hoy remite esta decisión a la ampliación de la ficha.
