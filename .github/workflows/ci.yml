@@ -71,6 +71,14 @@ jobs:
       - name: Install dependencies
         run: pip install ".[dev]"
 
+      - name: Roles de auditoría
+        # Los crea el despliegue, no la migración (ACO-039; ADR-024 §4). Tienen
+        # que existir antes de `upgrade`: la `0002` les cambia el dueño de las
+        # tablas y de las funciones y les concede privilegios. Sin contraseñas
+        # en el entorno, nacen sin `LOGIN` y los tests los aplican con
+        # `SET ROLE`.
+        run: ../scripts/apply-audit-roles.sh
+
       - name: Migración sobre base vacía
         # La extensión `vector` la crea la migración `0001`: el servicio no
         # monta `infra/docker/postgres/init` (ACO-038).

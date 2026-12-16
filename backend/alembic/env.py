@@ -19,7 +19,7 @@ from sqlalchemy import engine_from_config, pool
 from app.db.base import Base
 from app.db.config import database_url
 
-# Registra las 18 tablas en `Base.metadata`.
+# Registra las 20 tablas en `Base.metadata`.
 import app.db.models  # noqa: F401,E402
 
 config = context.config
