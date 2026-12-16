@@ -293,5 +293,5 @@ sin_ficha = "La ficha no existe todavía: la escribe el responsable en la semana
 [[aco]]
 id = "057"
 sprint = "S2"
-estado = "pendiente"
+estado = "hecho"
 issue = 225

@@ -24,6 +24,8 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy.engine import Engine
 
+from app.db.audit_roles import ensure_audit_roles
+
 BACKEND = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = BACKEND / "alembic.ini"
 
@@ -64,8 +66,19 @@ def database_url() -> Iterator[str]:
 
 @pytest.fixture
 def migrated(database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    """Aplica `upgrade head` sobre la base del test y deja la URL en el entorno."""
+    """Crea los roles de auditoría, migra y deja la URL en el entorno.
+
+    Los cinco roles los crea el despliegue, no la migración (ACO-039): la
+    `0002` les cambia el dueño de las tablas y de las funciones y les concede
+    privilegios, así que tienen que existir antes de `upgrade`. Los roles son
+    del clúster y `ensure_audit_roles` es idempotente, como en la CI.
+    """
     monkeypatch.setenv("DATABASE_URL", database_url)
+    engine = sa.create_engine(database_url)
+    try:
+        ensure_audit_roles(engine)
+    finally:
+        engine.dispose()
     command.upgrade(Config(str(ALEMBIC_INI)), "head")
     yield database_url
 

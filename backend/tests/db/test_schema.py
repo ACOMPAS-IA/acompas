@@ -1,4 +1,4 @@
-"""Forma del esquema migrado (ACO-038: AC-02, AC-03 y AC-04).
+"""Forma del esquema migrado (ACO-038: AC-02, AC-03 y AC-04; ACO-039).
 
 Todo se comprueba contra la base migrada, no contra los modelos: lo que
 importa es lo que PostgreSQL tiene.
@@ -32,9 +32,13 @@ TABLAS = {
     "entrada_glosario",
     "motivo_solicitud",
     "motivo_resolucion",
+    # ACO-039: las dos de auditoría de ADR-024 §3, en la migración `0002`.
+    "auditoria",
+    "auditoria_retencion",
 }
 
-TABLAS_DE_OTRO_ACO = {"auditoria", "auditoria_retencion", "mensaje_fragmento"}
+# La tabla de otro ACO que puede existir sin ser de este modelo.
+TABLAS_DE_OTRO_ACO = {"mensaje_fragmento"}
 
 
 @pytest.fixture
@@ -47,10 +51,10 @@ def columnas(inspector: Inspector, tabla: str) -> dict[str, dict]:
 
 
 def test_tablas_del_modelo(inspector: Inspector) -> None:
-    """18 tablas del modelo más la de Alembic; ninguna de auditoría."""
+    """20 tablas del modelo más la de Alembic; ninguna de otro ACO."""
     tablas = set(inspector.get_table_names())
     assert tablas - {"alembic_version"} == TABLAS
-    assert len(TABLAS) == 18
+    assert len(TABLAS) == 20
     assert not tablas & TABLAS_DE_OTRO_ACO
 
 
@@ -241,11 +245,17 @@ def test_restricciones_unicas(inspector: Inspector) -> None:
 
 
 def test_fechas_sin_zona(inspector: Inspector) -> None:
-    """`TIMESTAMP` como el Modelo E/R, sin zona horaria (ficha P13)."""
+    """`TIMESTAMP` como el Modelo E/R, sin zona horaria (ficha P13).
+
+    La única excepción es `auditoria.ocurrido_en`, que ADR-024 §3 quiere
+    `TIMESTAMPTZ` en UTC (ACO-039).
+    """
+    con_zona = set()
     for tabla in TABLAS:
         for nombre, columna in columnas(inspector, tabla).items():
-            if isinstance(columna["type"], sa.DateTime):
-                assert columna["type"].timezone is False, f"{tabla}.{nombre}"
+            if isinstance(columna["type"], sa.DateTime) and columna["type"].timezone:
+                con_zona.add((tabla, nombre))
+    assert con_zona == {("auditoria", "ocurrido_en")}
 
 
 def test_indices(engine: Engine) -> None:

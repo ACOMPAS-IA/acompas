@@ -1,4 +1,5 @@
-"""Migración inicial: upgrade, check, downgrade y vuelta (AC-01 y AC-05)."""
+"""Migraciones: upgrade, check, downgrade y vuelta (ACO-038 AC-01 y AC-05;
+ACO-039 AC-02)."""
 
 from __future__ import annotations
 
@@ -14,7 +15,15 @@ from sqlalchemy.engine import Engine
 BACKEND = Path(__file__).resolve().parents[2]
 ALEMBIC_INI = BACKEND / "alembic.ini"
 
-TABLAS_DEL_MODELO = 18
+TABLAS_DEL_MODELO = 20
+
+# Las cuatro funciones de la migración `0002` (ACO-039).
+FUNCIONES_DE_AUDITORIA = {
+    "auditoria_registrar",
+    "auditoria_purgar",
+    "auditoria_anonimizar",
+    "auditoria_vencimiento",
+}
 
 
 def config() -> Config:
@@ -45,9 +54,28 @@ def extension_vector(url: str) -> bool:
         engine.dispose()
 
 
+def funciones(url: str) -> set[str]:
+    """Funciones del esquema público; la `0002` deja cuatro (ACO-039)."""
+    engine = sa.create_engine(url)
+    try:
+        with engine.connect() as connection:
+            return {
+                fila[0]
+                for fila in connection.execute(
+                    sa.text(
+                        "SELECT proname FROM pg_proc "
+                        "WHERE pronamespace = 'public'::regnamespace"
+                    )
+                )
+            }
+    finally:
+        engine.dispose()
+
+
 def test_upgrade_crea_las_tablas_y_check_no_difiere(migrated: str) -> None:
     """`upgrade head` sobre una base vacía y `alembic check` sin diferencias."""
     assert len(tablas(migrated) - {"alembic_version"}) == TABLAS_DEL_MODELO
+    assert FUNCIONES_DE_AUDITORIA <= funciones(migrated)
     assert extension_vector(migrated)
     command.check(config())
 
@@ -70,10 +98,32 @@ def test_check_detecta_un_tipo_distinto(engine: Engine) -> None:
 
 
 def test_downgrade_deja_la_base_sin_tablas(migrated: str) -> None:
-    """`downgrade base` no deja tablas del modelo y conserva la extensión."""
+    """`downgrade base` no deja tablas, funciones ni privilegios, y conserva
+    la extensión `vector` (AC-02)."""
     command.downgrade(config(), "base")
     assert tablas(migrated) == {"alembic_version"}
+    assert not funciones(migrated) & FUNCIONES_DE_AUDITORIA
     assert extension_vector(migrated)
+
+    # Los `GRANT` de la `0002` no quedan en el esquema público.
+    engine = sa.create_engine(migrated)
+    try:
+        with engine.connect() as connection:
+            acl = connection.execute(
+                sa.text(
+                    "SELECT nspacl FROM pg_namespace WHERE nspname = 'public'"
+                )
+            ).scalar_one()
+    finally:
+        engine.dispose()
+    de_auditoria = [
+        entrada
+        for entrada in acl or []
+        if entrada.startswith(
+            ("acompas_app=", "audit_reader=", "audit_retention=", "audit_erasure=")
+        )
+    ]
+    assert de_auditoria == []
 
 
 def test_downgrade_y_vuelta_a_head(migrated: str) -> None:

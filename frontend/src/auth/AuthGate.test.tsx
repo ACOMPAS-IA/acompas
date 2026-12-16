@@ -266,15 +266,18 @@ function validResult(
 }
 
 function selectTxt(contents = 'Informe inventado de [PACIENTE].') {
-  fireEvent.change(screen.getByLabelText('Documento (.txt)'), {
-    target: {
-      files: [
-        new File([contents], 'documento-sintetico.txt', {
-          type: 'text/plain',
-        }),
-      ],
+  fireEvent.change(
+    screen.getByLabelText('Documento (.txt, .pdf, .jpg o .png)'),
+    {
+      target: {
+        files: [
+          new File([contents], 'documento-sintetico.txt', {
+            type: 'text/plain',
+          }),
+        ],
+      },
     },
-  })
+  )
 }
 
 async function submitUpload(name = 'Subir y anonimizar') {

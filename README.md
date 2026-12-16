@@ -182,6 +182,25 @@ It can be checked with:
 curl http://localhost:8000/health
 ```
 
+### Database and audit roles
+
+The schema tests need PostgreSQL with pgvector and the five audit roles. With
+the development environment running, the roles are created in the backend
+container before migrating. The step is idempotent, and the tests need no
+passwords: they apply each role with `SET ROLE`.
+
+```bash
+docker compose exec backend python -m app.db.audit_roles
+docker compose exec backend alembic upgrade head
+docker compose exec backend pytest tests/db
+```
+
+`scripts/apply-audit-roles.sh` runs the same definition on a host that has the
+`DATABASE_URL` of `.env`; it is what the CI runs before `alembic upgrade`. The
+development passwords in `.env.example` give the roles `LOGIN` when a local
+`psql` session or the purge job needs them; without them the roles are created
+without `LOGIN`. Without `DATABASE_URL` the schema tests are skipped.
+
 ### Frontend
 
 The React frontend is served at <http://localhost:5173> (or the port in

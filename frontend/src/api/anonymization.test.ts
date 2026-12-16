@@ -15,6 +15,7 @@ vi.mock('./client.ts', async (importOriginal) => {
 import { ApiError, SessionExpiredError } from './client.ts'
 import {
   AnonymizationError,
+  anonymizeFile,
   anonymizeText,
   type AnonymizationResult,
 } from './anonymization.ts'
@@ -95,5 +96,59 @@ describe('anonymizeText', () => {
     apiRequestMock.mockRejectedValue(failure)
 
     await expect(anonymizeText('Texto sintético.')).rejects.toBe(failure)
+  })
+})
+
+describe('anonymizeFile', () => {
+  const FILE = new File(['%PDF-1.4'], 'informe-sintetico.pdf', {
+    type: 'application/pdf',
+  })
+
+  it('envía el fichero como multipart al endpoint de fichero', async () => {
+    apiRequestMock.mockResolvedValue(RESULT)
+
+    await expect(anonymizeFile(FILE)).resolves.toEqual(RESULT)
+
+    expect(apiRequestMock).toHaveBeenCalledTimes(1)
+    const [path, init, options] = apiRequestMock.mock.calls[0]
+    expect(path).toBe('/api/anonymization/file')
+    expect(init.method).toBe('POST')
+    // Sin Content-Type manual: lo pone el navegador con el boundary.
+    expect(init.headers).toBeUndefined()
+    expect(init.body).toBeInstanceOf(FormData)
+    expect((init.body as FormData).get('file')).toBe(FILE)
+    expect(options.allowedDetails).toEqual([
+      'file_too_large',
+      'unsupported_format',
+      'text_too_long',
+      'invalid_request',
+      'extraction_not_configured',
+      'anonymization_not_configured',
+      'anonymization_failed',
+    ])
+  })
+
+  it('convierte un ApiError permitido en AnonymizationError', async () => {
+    apiRequestMock.mockRejectedValue(new ApiError(415, 'unsupported_format'))
+
+    const error = await anonymizeFile(FILE).catch((reason) => reason)
+
+    expect(error).toBeInstanceOf(AnonymizationError)
+    expect(error.detail).toBe('unsupported_format')
+  })
+
+  it('propaga SessionExpiredError sin ocultar la caducidad', async () => {
+    apiRequestMock.mockRejectedValue(new SessionExpiredError())
+
+    await expect(anonymizeFile(FILE)).rejects.toBeInstanceOf(
+      SessionExpiredError,
+    )
+  })
+
+  it('propaga cualquier otro error', async () => {
+    const failure = new Error('fallo inesperado')
+    apiRequestMock.mockRejectedValue(failure)
+
+    await expect(anonymizeFile(FILE)).rejects.toBe(failure)
   })
 })

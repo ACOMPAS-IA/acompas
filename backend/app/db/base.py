@@ -28,6 +28,6 @@ NAMING_CONVENTION = {
 
 
 class Base(DeclarativeBase):
-    """Base de los 18 modelos del Sprint 2."""
+    """Base de los 20 modelos del Sprint 2."""
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
