@@ -644,3 +644,16 @@ Se cierran el plan B de la demo (#254 lo descarta) y la fecha de la demo (el 21 
 - `sha256sum -c SHA256SUMS` en `~/projects/acompas-fuentes` sobre `main`: 17/17; el hash de la v0.6 es `810c22c8…` (commit `15d1b3c`).
 - Los SHA-256 del §2 del MANIFIESTO: el del Documento Operativo Sprint 2 es el de la v0.6; los demás conservan el de `6bb7757`.
 - Cambian 01, 08, 09, `MANIFIESTO.md`, `INFORME-GENERACION.md`, `docs/aco/sprints.toml`, `docs/indice.md` y las filas de seguimientos. `AGENTS.md`, `docs/adr/`, las fichas de `docs/aco/` y el código no cambian.
+
+### Actualización de la regeneración (modo B) — 17 de diciembre de 2026 (#254)
+
+Se actualiza la pasada con `main` de `acompas`: ADR-031 (#247) y ADR-033 (#258) se aprueban el 16 de diciembre y se compilan como aprobados (08-PLAN: fuentes de ADR-021 a ADR-033, tabla de ADR y dependencias; ACO-043 deja de esperar a ADR-033); ACO-039 (#259) se mergeó el 16 de diciembre y pasa a «hecho» en `docs/aco/sprints.toml`, y ACO-057 (#231) se mergeó el 16 con su ficha confirmada. La tabla de fichas pasa 057 a «criterios confirmados» y 039 a «criterios propuestos (#259)». El conflicto de `docs/indice.md` se resuelve regenerando con `scripts/indice.py`. `docs/adr/` queda en `2bf7d9c` (ADR-001 a ADR-033) y `docs/aco/` en `2bf7d9c` (39 fichas).
+
+#### Hallazgos
+
+- **El Documento Operativo Sprint 2 v0.6 §6 cita ADR-033 y ADR-031 «en revisión» y ACO-039 con el BUILD «en revisión».** ADR-031 y ADR-033 se aprobaron el 16 de diciembre (#247, #258) y el BUILD de ACO-039 se mergeó el 16 (#259); el arnés ya los da por aprobados y mergeados. Se anota como fila del registro; la fuente se corrige en la próxima pasada.
+
+#### Verificación
+
+- `python3 scripts/indice.py --check` y `python3 scripts/seguimientos.py --check`: sin errores.
+- La instantánea de `acompas-fuentes` no cambia: `15d1b3c` para el Documento Operativo Sprint 2 v0.6 y `6bb7757` para las demás fuentes; `sha256sum -c SHA256SUMS`: 17/17.
