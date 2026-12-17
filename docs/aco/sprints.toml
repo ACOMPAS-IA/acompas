@@ -229,8 +229,8 @@ issue = 256
 [[aco]]
 id = "044"
 sprint = "S2"
-estado = "pendiente"
-sin_ficha = "La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254)."
+estado = "en curso"
+issue = 261
 
 [[aco]]
 id = "045"
