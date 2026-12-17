@@ -15,7 +15,7 @@ Qué es ACOMPAS: propósito, usuarios, alcance por fases, exclusiones y restricc
 
 ## Fuentes
 
-- **Normativas:** Plan de Proyecto (§1 Visión y principios, §2 Arquitectura técnica (resumen), §3 Equipo (actores externos), §4 Planificación y tiempos, §6 Gestión de riesgos (riesgos resueltos del mediador)).
+- **Normativas:** Plan de Proyecto (§1 Visión y principios, §2 Arquitectura técnica (resumen), §3 Equipo (actores externos), §4 Planificación y tiempos, §6 Gestión de riesgos (riesgos resueltos del mediador)); Documento Operativo Sprint 2 (§13, demo interna y corte de #254).
 - **Derivadas:** Casos de Uso (§1 Actores, §2 Casos de uso, §4 Planificación por sprint, que remite al Plan de Proyecto). Aportan detalle, pero no amplían el alcance.
 
 ## 1. Qué es ACOMPAS

@@ -36,9 +36,12 @@ from app.services.extraction.service import MAX_UPLOAD_BYTES
 
 ANONYMIZATION_PATH = "/api/anonymization"
 FILE_PATH = "/api/anonymization/file"
+DOCUMENTS_PATH = "/api/documents"
 INTERNAL_ERROR = "anonymization_failed"
 
-# Rutas cuyo error de validación se sanea: FastAPI incluiría el valor recibido.
+# Rutas cuyo error de validación se sanea en este conjunto: FastAPI incluiría
+# el valor recibido. Las rutas de `/api/documents` (ACO-043), incluida la
+# validación del UUID del camino y la subida, se sanean aparte en el manejador.
 SANITIZED_PATHS = frozenset({ANONYMIZATION_PATH, FILE_PATH})
 
 logger = logging.getLogger("app.api.anonymization")
@@ -85,10 +88,16 @@ async def anonymization_validation_handler(
     incumpliría la prohibición de devolver el texto original. Para el resto de
     rutas se mantiene el handler por defecto.
     """
-    if request.url.path not in SANITIZED_PATHS:
+    path = request.url.path
+    if path == DOCUMENTS_PATH or path.startswith(DOCUMENTS_PATH + "/"):
+        return JSONResponse(
+            status_code=422, content={"detail": "invalid_request"}
+        )
+
+    if path not in SANITIZED_PATHS:
         return await request_validation_exception_handler(request, error)
 
-    if request.url.path == FILE_PATH:
+    if path == FILE_PATH:
         return JSONResponse(status_code=422, content={"detail": "invalid_request"})
 
     error_types = {item["type"] for item in error.errors()}

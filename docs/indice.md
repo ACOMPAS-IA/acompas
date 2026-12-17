@@ -52,7 +52,7 @@
 | — | 040 | Borrado por documento y derecho al olvido | S3 | traspasado | [ACO-040](aco/ACO-040.md) | [#206](https://github.com/ACOMPAS-IA/acompas/issues/206) |
 | — | 041 | Prompt v1: historial no fiable | S2 | hecho | [ACO-041](aco/ACO-041.md) | [#185](https://github.com/ACOMPAS-IA/acompas/issues/185) |
 | — | 042 | — | S3 | traspasado | — | — |
-| — | 043 | — | S2 | pendiente | — | [#256](https://github.com/ACOMPAS-IA/acompas/issues/256) |
+| — | 043 | Guardado del documento anonimizado | S2 | en curso | [ACO-043](aco/ACO-043.md) | [#256](https://github.com/ACOMPAS-IA/acompas/issues/256) |
 | — | 044 | — | S2 | pendiente | — | — |
 | — | 045 | — | S3 | traspasado | — | — |
 | — | 046 | — | S2 | pendiente | — | [#156](https://github.com/ACOMPAS-IA/acompas/issues/156) |
@@ -78,7 +78,6 @@
 ## Entradas sin ficha
 
 - **ACO-042:** La ficha no existe todavía: la matriz la nombra y su ADR es ADR-028.
-- **ACO-043:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).
 - **ACO-044:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).
 - **ACO-045:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
 - **ACO-046:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).

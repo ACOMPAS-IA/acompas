@@ -223,9 +223,8 @@ sin_ficha = "La ficha no existe todavía: la matriz la nombra y su ADR es ADR-02
 [[aco]]
 id = "043"
 sprint = "S2"
-estado = "pendiente"
+estado = "en curso"
 issue = 256
-sin_ficha = "La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254)."
 
 [[aco]]
 id = "044"

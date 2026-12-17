@@ -8,6 +8,7 @@ from app.api.anonymization import (
     router as anonymization_router,
 )
 from app.api.conversation import router as conversation_router
+from app.api.documents import router as documents_router
 from app.logging import configure_logging
 from app.services.auth import log_whitelist_summary
 
@@ -30,6 +31,7 @@ app = FastAPI(
 
 app.include_router(anonymization_router)
 app.include_router(conversation_router)
+app.include_router(documents_router)
 app.add_exception_handler(RequestValidationError, anonymization_validation_handler)
 
 

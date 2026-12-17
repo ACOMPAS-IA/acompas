@@ -629,7 +629,7 @@ Instantánea de `acompas-fuentes`: `6bb7757` para las dieciséis fuentes que no 
 
 ### Cuestiones que se cierran y cuestiones nuevas
 
-Se cierran el plan B de la demo (#254 lo descarta) y la fecha de la demo (el 21 de diciembre). Queda nueva la demo con ACANPAN —si habrá, cuándo y en qué formato— y siguen abiertas ADR-033 (#258), que bloquea ACO-043, y ADR-031 (#247). El diseño preparatorio del RAG queda como discrepancia abierta con la Arquitectura para la planificación del Sprint 3.
+Se cierran el plan B de la demo (#254 lo descarta) y la fecha de la demo (el 21 de diciembre). Queda nueva la demo con ACANPAN —si habrá, cuándo y en qué formato— y en la fecha de esta pasada siguen abiertas ADR-033 (#258), que bloquea ACO-043, y ADR-031 (#247); se aprueban el 16 de diciembre (actualización del 17). El diseño preparatorio del RAG queda como discrepancia abierta con la Arquitectura para la planificación del Sprint 3.
 
 ### Hallazgos
 
@@ -647,7 +647,7 @@ Se cierran el plan B de la demo (#254 lo descarta) y la fecha de la demo (el 21 
 
 ### Actualización de la regeneración (modo B) — 17 de diciembre de 2026 (#254)
 
-Se actualiza la pasada con `main` de `acompas`: ADR-031 (#247) y ADR-033 (#258) se aprueban el 16 de diciembre y se compilan como aprobados (08-PLAN: fuentes de ADR-021 a ADR-033, tabla de ADR y dependencias; ACO-043 deja de esperar a ADR-033); ACO-039 (#259) se mergeó el 16 de diciembre y pasa a «hecho» en `docs/aco/sprints.toml`, y ACO-057 (#231) se mergeó el 16 con su ficha confirmada. La tabla de fichas pasa 057 a «criterios confirmados» y 039 a «criterios propuestos (#259)». El conflicto de `docs/indice.md` se resuelve regenerando con `scripts/indice.py`. `docs/adr/` queda en `2bf7d9c` (ADR-001 a ADR-033) y `docs/aco/` en `2bf7d9c` (39 fichas).
+Se actualiza la pasada con `main` de `acompas`: ADR-031 (#247) y ADR-033 (#258) se aprueban el 16 de diciembre y se compilan como aprobados (08-PLAN: fuentes de ADR-021 a ADR-033, tabla de ADR y dependencias; ACO-043 deja de esperar a ADR-033); ACO-039 (#259) se mergeó el 16 de diciembre y pasa a «hecho» en `docs/aco/sprints.toml`, ACO-057 (#231) se mergeó el 16 con su ficha confirmada y ACO-043 (#263) se mergeó el 17 con su ficha. La tabla de fichas pasa 057 a «criterios confirmados» y 039 a «criterios propuestos (#259)». El conflicto de `docs/aco/sprints.toml` se resuelve dejando ACO-043 en «en curso» y el de `docs/indice.md` regenerando con `scripts/indice.py`. `docs/adr/` queda en `2bf7d9c` (ADR-001 a ADR-033) y la instantánea de `docs/aco/` en `2bf7d9c` (39 fichas); `main` en `1e9b552` añade ACO-043 al índice vivo.
 
 #### Hallazgos
 
