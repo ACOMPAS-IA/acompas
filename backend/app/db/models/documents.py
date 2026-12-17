@@ -63,7 +63,9 @@ class Documento(Base):
         ForeignKey("tipo_documento.tipo_doc_id", ondelete="RESTRICT"),
     )
     nombre: Mapped[str] = mapped_column(String, nullable=False)
-    ruta_almacen: Mapped[str] = mapped_column(String, nullable=False)
+    # Texto canónico del anonimizado (ADR-030). Es la representación estable
+    # sobre la que se anclan las posiciones; no se regenera al leer.
+    texto_anonimizado: Mapped[str] = mapped_column(Text, nullable=False)
     # SHA-256 del fichero original, en hexadecimal minúsculas (ficha P12).
     hash_fichero: Mapped[str] = mapped_column(String(64), nullable=False)
     estado_anon: Mapped[str] = mapped_column(String, nullable=False)
@@ -98,15 +100,24 @@ class EtiquetaAnonimizacion(Base):
 
     `posicion_inicio` y `posicion_fin` son el intervalo semiabierto
     `[inicio, fin)`, base 0, en puntos de código sobre el texto que guarda
-    `DOCUMENTO.ruta_almacen` (ADR-022 §2 y §3). No se guarda el valor original
-    de ninguna entidad (ADR-012).
+    `DOCUMENTO.texto_anonimizado` (ADR-022 §2 y §3). No se guarda el valor
+    original de ninguna entidad (ADR-012).
+
+    Una fila por mención: varias menciones de la misma persona comparten
+    `numero` en posiciones distintas (ACO-043 P3).
     """
 
     __tablename__ = "etiqueta_anonimizacion"
     __table_args__ = (
-        # `numero` reinicia en cada documento y lo localiza junto al tipo
-        # (ADR-012; ficha P3).
-        UniqueConstraint("documento_id", "tipo_etiqueta_id", "numero"),
+        # `numero` reinicia en cada documento y lo localiza junto al tipo; la
+        # posición permite una fila por mención (ACO-043 P3).
+        UniqueConstraint(
+            "documento_id",
+            "tipo_etiqueta_id",
+            "numero",
+            "posicion_inicio",
+            name="uq_etiqueta_anonimizacion_documento_tipo_numero_pos",
+        ),
     )
 
     etiqueta_id: Mapped[uuid.UUID] = mapped_column(

@@ -76,9 +76,10 @@ def _group_type(findings: list[Finding], group: list[int]) -> str:
     return "PERSON"
 
 
-def _person_labels(
+def _person_details(
     text: str, findings: list[Finding]
-) -> dict[int, str]:
+) -> dict[int, tuple[str, str, int]]:
+    """Etiqueta visible, tipo de entidad y número por hallazgo de persona."""
     groups = group_person_findings(text, findings)
     grouped = {index for group in groups for index in group}
     # Una persona sin nombre normalizable (un tratamiento suelto o un fragmento
@@ -93,7 +94,7 @@ def _person_labels(
         ],
         key=min,
     )
-    labels: dict[int, str] = {}
+    details: dict[int, tuple[str, str, int]] = {}
 
     patients = [group for group in groups if _group_type(findings, group) == "PACIENTE"]
     counters: dict[str, int] = {}
@@ -103,29 +104,76 @@ def _person_labels(
         if group_type == "PACIENTE":
             if len(patients) == 1:
                 label = "[PACIENTE]"
+                number = 1
             else:
                 number = patients.index(group) + 1
                 label = f"[PACIENTE_{number}]"
         else:
             counters[group_type] = counters.get(group_type, 0) + 1
+            number = counters[group_type]
             label = {
-                "PERSONAL_SANITARIO": f"[SANITARIO_{counters[group_type]}]",
-                "FAMILIAR": f"[FAMILIAR_{counters[group_type]}]",
-                "PERSON": f"[PERSONA_{counters[group_type]}]",
+                "PERSONAL_SANITARIO": f"[SANITARIO_{number}]",
+                "FAMILIAR": f"[FAMILIAR_{number}]",
+                "PERSON": f"[PERSONA_{number}]",
             }[group_type]
         for index in group:
-            labels[index] = label
+            details[index] = (label, group_type, number)
 
-    return labels
+    return details
+
+
+def _person_labels(
+    text: str, findings: list[Finding]
+) -> dict[int, str]:
+    return {
+        index: label
+        for index, (label, _entity_type, _number) in _person_details(
+            text, findings
+        ).items()
+    }
+
+
+def label_details(
+    text: str, findings: list[Finding]
+) -> list[tuple[str, str, int]]:
+    """Devuelve `(etiqueta visible, tipo_entidad, numero)` por hallazgo.
+
+    Las etiquetas sin numeral llevan `numero = 0`; las personas llevan el
+    número de su grupo (ACO-043 §8.2 y P3).
+    """
+    person_details = _person_details(text, findings)
+    return [
+        person_details.get(
+            index, (label_for(finding), finding.entity_type, 0)
+        )
+        for index, finding in enumerate(findings)
+    ]
 
 
 def assign_labels(text: str, findings: list[Finding]) -> list[str]:
     """Devuelve una etiqueta por hallazgo, en el mismo orden que `findings`."""
-    person_labels = _person_labels(text, findings)
-    return [
-        person_labels.get(index, label_for(finding))
-        for index, finding in enumerate(findings)
-    ]
+    return [label for label, _entity_type, _number in label_details(text, findings)]
+
+
+def locate_labels(
+    findings: list[Finding], labels: list[str]
+) -> list[tuple[int, int]]:
+    """Posiciones `[inicio, fin)` de cada etiqueta en el texto sustituido.
+
+    Los hallazgos no se solapan tras `select_findings`, así que el
+    desplazamiento acumulado de las sustituciones anteriores da la coordenada
+    en el texto canónico (ADR-022 §2 y §3; ACO-043 §8.3).
+    """
+    ordered = sorted(range(len(findings)), key=lambda index: findings[index].start)
+    positions: list[tuple[int, int] | None] = [None] * len(findings)
+    delta = 0
+    for index in ordered:
+        finding = findings[index]
+        label = labels[index]
+        start = finding.start + delta
+        positions[index] = (start, start + len(label))
+        delta += len(label) - (finding.end - finding.start)
+    return [position for position in positions if position is not None]
 
 
 def substitute(text: str, findings: list[Finding], labels: list[str]) -> str:

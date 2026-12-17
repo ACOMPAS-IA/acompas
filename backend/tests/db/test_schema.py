@@ -81,6 +81,10 @@ def test_columnas_de_la_ficha(inspector: Inspector) -> None:
         assert not isinstance(tipo, sa.CHAR), f"{nombre} es CHAR"
         assert tipo.length == 64
     assert documento["posiciones_validas"]["nullable"] is False
+    # ACO-043: el texto canónico sustituye a `ruta_almacen` (ADR-030).
+    assert isinstance(documento["texto_anonimizado"]["type"], sa.Text)
+    assert documento["texto_anonimizado"]["nullable"] is False
+    assert "ruta_almacen" not in documento
 
     etiqueta = columnas(inspector, "etiqueta_anonimizacion")
     assert etiqueta["posicion_inicio"]["nullable"] is False
@@ -228,12 +232,14 @@ def test_los_motivos_son_claves_foraneas_y_no_texto(inspector: Inspector) -> Non
 
 
 def test_restricciones_unicas(inspector: Inspector) -> None:
-    """ADR-022 §5, ADR-012 y la numeración de la ficha P3."""
+    """ADR-022 §5, ADR-012 y la numeración de la ficha P3 (ACO-043)."""
     esperadas = {
         "administrador": [["keycloak_id"]],
         "email_autorizado": [["email"]],
         "documento": [["paciente_id", "hash_fichero"]],
-        "etiqueta_anonimizacion": [["documento_id", "tipo_etiqueta_id", "numero"]],
+        "etiqueta_anonimizacion": [
+            ["documento_id", "tipo_etiqueta_id", "numero", "posicion_inicio"]
+        ],
     }
     for tabla, columnas_unicas in esperadas.items():
         presentes = [
@@ -242,6 +248,11 @@ def test_restricciones_unicas(inspector: Inspector) -> None:
         ]
         for columnas_esperadas in columnas_unicas:
             assert columnas_esperadas in presentes, f"falta el único en {tabla}"
+    antiguas = [
+        restriccion["column_names"]
+        for restriccion in inspector.get_unique_constraints("etiqueta_anonimizacion")
+    ]
+    assert ["documento_id", "tipo_etiqueta_id", "numero"] not in antiguas
 
 
 def test_fechas_sin_zona(inspector: Inspector) -> None:
