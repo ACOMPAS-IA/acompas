@@ -15,7 +15,7 @@ Qué es ACOMPAS: propósito, usuarios, alcance por fases, exclusiones y restricc
 
 ## Fuentes
 
-- **Normativas:** Plan de Proyecto (§1 Visión y principios, §2 Arquitectura técnica (resumen), §3 Equipo (actores externos), §4 Planificación y tiempos, §6 Gestión de riesgos (riesgos resueltos del mediador)).
+- **Normativas:** Plan de Proyecto (§1 Visión y principios, §2 Arquitectura técnica (resumen), §3 Equipo (actores externos), §4 Planificación y tiempos, §6 Gestión de riesgos (riesgos resueltos del mediador)); Documento Operativo Sprint 2 (§13, demo interna y corte de #254).
 - **Derivadas:** Casos de Uso (§1 Actores, §2 Casos de uso, §4 Planificación por sprint, que remite al Plan de Proyecto). Aportan detalle, pero no amplían el alcance.
 
 ## 1. Qué es ACOMPAS
@@ -89,6 +89,8 @@ Inventario de los casos de uso. La columna «Fase» de los Casos de Uso es orien
 | Fase 2 (2028) | Validación clínica informal y financiación | — |
 
 Parada de verano: del 15 de julio al 1 de septiembre de cada año. *(Plan de Proyecto §4)*
+
+**Discrepancia abierta entre fuentes.** El Plan de Proyecto §4, que esta pieza compila, sitúa la Demo ACANPAN 1 en diciembre de 2026 con documentos reales y plan B. El Documento Operativo Sprint 2 v0.6 (§13) registra la decisión conjunta #254: la demo del 21 de diciembre de 2026 es interna, en local y con documentos sintéticos, y no se decide si habrá una demo con ACANPAN (no hay fecha, formato ni decisión). El hito del Plan de Proyecto no se redefine en la pasada del Documento Operativo, y esta pieza no modifica el Plan de Proyecto.
 
 ## 6. Exclusiones y restricciones de producto
 
