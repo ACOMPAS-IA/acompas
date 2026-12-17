@@ -61,6 +61,9 @@ def _uuid_etiqueta(indice: int) -> uuid.UUID:
 
 
 def upgrade() -> None:
+    # `texto_anonimizado` se añade NOT NULL sin `server_default`: sobre una
+    # base con filas de `documento` (sintéticos locales viejos) el `upgrade`
+    # falla; hay que vaciarlas o recrear la base (ADR-008; ficha §8.1).
     op.add_column(
         "documento",
         sa.Column("texto_anonimizado", sa.Text(), nullable=False),

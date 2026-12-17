@@ -39,8 +39,9 @@ FILE_PATH = "/api/anonymization/file"
 DOCUMENTS_PATH = "/api/documents"
 INTERNAL_ERROR = "anonymization_failed"
 
-# Rutas cuyo error de validación se sanea: FastAPI incluiría el valor recibido.
-# Las de `/api/documents` (ACO-043) incluyen el UUID del camino y la subida.
+# Rutas cuyo error de validación se sanea en este conjunto: FastAPI incluiría
+# el valor recibido. Las rutas de `/api/documents` (ACO-043), incluida la
+# validación del UUID del camino y la subida, se sanean aparte en el manejador.
 SANITIZED_PATHS = frozenset({ANONYMIZATION_PATH, FILE_PATH})
 
 logger = logging.getLogger("app.api.anonymization")

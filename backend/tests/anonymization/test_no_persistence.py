@@ -393,24 +393,26 @@ def test_app_does_not_import_persistence_clients():
     app_dir = Path(__file__).resolve().parents[2] / "app"
     data_layer = app_dir / "db"
     # ACO-043: el guardado del documento es la primera ruta que persiste por
-    # diseño; el resto del camino de la petición sigue sin importar la capa de
-    # datos ni clientes de persistencia (ACO-025, T-03, T-04 y T-13).
-    documents = (
-        app_dir / "api" / "documents.py",
-        app_dir / "services" / "documents",
-    )
+    # diseño; se le permite la capa de datos y SQLAlchemy, pero no otros
+    # clientes de persistencia (ACO-025, T-03, T-04 y T-13).
+    documents_api = app_dir / "api" / "documents.py"
+    documents_service = app_dir / "services" / "documents"
+    documents_clients = {"sqlalchemy"}
     offenders = []
     for path in app_dir.rglob("*.py"):
         if data_layer in path.parents:
             continue
-        if path == documents[0] or documents[1] in path.parents:
-            continue
         name = path.relative_to(app_dir)
+        is_service = documents_service in path.parents
+        is_documents = path == documents_api or is_service
+        allowed = documents_clients if is_service else set()
         offenders.extend(
             f"{name}: {module}"
             for module in imported_roots(path)
-            if module in PERSISTENCE_MODULES
+            if module in PERSISTENCE_MODULES and module not in allowed
         )
+        if is_documents:
+            continue
         if any(
             module == "app.db" or module.startswith("app.db.")
             for module in imported_modules(path)
