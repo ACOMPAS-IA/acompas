@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import threading
 
 from .analyzer import build_analyzer
@@ -11,7 +13,31 @@ from .models import (
     AnonymizationStatus,
 )
 from .policy import select_findings
-from .replacement import assign_labels, count_entities, substitute
+from .replacement import (
+    count_entities,
+    label_details,
+    locate_labels,
+    substitute,
+)
+
+
+@dataclass(frozen=True)
+class LabelMention:
+    """Mención de una etiqueta en el texto canónico (uso interno ACO-043)."""
+
+    tipo_entidad: str
+    etiqueta: str
+    numero: int
+    posicion_inicio: int
+    posicion_fin: int
+
+
+@dataclass(frozen=True)
+class DetailedAnonymization:
+    """Resultado del contrato y las etiquetas internas con sus posiciones."""
+
+    result: AnonymizationResult
+    etiquetas: tuple[LabelMention, ...] = ()
 
 
 class AnonymizationService:
@@ -38,13 +64,23 @@ class AnonymizationService:
         return self._analyzer
 
     def anonymize(self, text: str) -> AnonymizationResult:
+        return self.anonymize_detailed(text).result
+
+    def anonymize_detailed(self, text: str) -> DetailedAnonymization:
+        """Devuelve el contrato y, si se valida, las etiquetas con posiciones.
+
+        `AnonymizationResult` no cambia: las etiquetas viven aquí para que
+        ACO-043 las guarde sin tocar el contrato HTTP de ACO-024/035.
+        """
         if not text or not text.strip():
-            return AnonymizationResult(
-                status=AnonymizationStatus.ILEGIBLE,
-                confidence=None,
-                anonymized_text=None,
-                entities_count={},
-                reason=REASON_EMPTY_TEXT,
+            return DetailedAnonymization(
+                result=AnonymizationResult(
+                    status=AnonymizationStatus.ILEGIBLE,
+                    confidence=None,
+                    anonymized_text=None,
+                    entities_count={},
+                    reason=REASON_EMPTY_TEXT,
+                )
             )
 
         settings = self._settings_loader()
@@ -53,18 +89,37 @@ class AnonymizationService:
         confidence = document_confidence(text, findings, self.analyzer)
 
         if confidence < settings.document_threshold:
-            return AnonymizationResult(
-                status=AnonymizationStatus.RETENIDO,
-                confidence=confidence,
-                anonymized_text=None,
-                entities_count={},
-                reason=REASON_LOW_CONFIDENCE,
+            return DetailedAnonymization(
+                result=AnonymizationResult(
+                    status=AnonymizationStatus.RETENIDO,
+                    confidence=confidence,
+                    anonymized_text=None,
+                    entities_count={},
+                    reason=REASON_LOW_CONFIDENCE,
+                )
             )
 
-        labels = assign_labels(text, findings)
-        return AnonymizationResult(
-            status=AnonymizationStatus.VALIDADO,
-            confidence=confidence,
-            anonymized_text=substitute(text, findings, labels),
-            entities_count=count_entities(findings),
+        details = label_details(text, findings)
+        labels = [label for label, _entity_type, _number in details]
+        positions = locate_labels(findings, labels)
+        mentions = tuple(
+            LabelMention(
+                tipo_entidad=entity_type,
+                etiqueta=label,
+                numero=number,
+                posicion_inicio=start,
+                posicion_fin=end,
+            )
+            for (label, entity_type, number), (start, end) in zip(
+                details, positions
+            )
+        )
+        return DetailedAnonymization(
+            result=AnonymizationResult(
+                status=AnonymizationStatus.VALIDADO,
+                confidence=confidence,
+                anonymized_text=substitute(text, findings, labels),
+                entities_count=count_entities(findings),
+            ),
+            etiquetas=mentions,
         )

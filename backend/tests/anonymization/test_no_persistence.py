@@ -392,9 +392,18 @@ def test_app_does_not_import_persistence_clients():
     """
     app_dir = Path(__file__).resolve().parents[2] / "app"
     data_layer = app_dir / "db"
+    # ACO-043: el guardado del documento es la primera ruta que persiste por
+    # diseño; el resto del camino de la petición sigue sin importar la capa de
+    # datos ni clientes de persistencia (ACO-025, T-03, T-04 y T-13).
+    documents = (
+        app_dir / "api" / "documents.py",
+        app_dir / "services" / "documents",
+    )
     offenders = []
     for path in app_dir.rglob("*.py"):
         if data_layer in path.parents:
+            continue
+        if path == documents[0] or documents[1] in path.parents:
             continue
         name = path.relative_to(app_dir)
         offenders.extend(
