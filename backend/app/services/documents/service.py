@@ -7,6 +7,7 @@ import logging
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
@@ -32,6 +33,14 @@ TIPO_ENTIDAD_MARCA = "MARCA_USUARIO"
 CONSTRAINT_DUPLICADO = "uq_documento_paciente_id"
 
 logger = logging.getLogger("app.services.documents")
+
+# Nombre legible del documento (ACO-044 P3 y §8.4).
+TIPO_POR_DEFECTO = "Documento"
+ZONA_NOMBRE = ZoneInfo("Europe/Madrid")
+MESES = (
+    "ene", "feb", "mar", "abr", "may", "jun",
+    "jul", "ago", "sep", "oct", "nov", "dic",
+)
 
 
 class DocumentoDuplicadoError(Exception):
@@ -60,6 +69,17 @@ def hash_ficha(data: bytes) -> str:
 
 def hash_texto(texto: str) -> str:
     return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+def nombre_generico(tipo: str | None, creado_en_utc: datetime) -> str:
+    """«<tipo> · <d> <mes> <aaaa>» con la fecha de carga en hora de Madrid.
+
+    Una fecha sin zona se toma como UTC, que es como la guarda el alta.
+    """
+    if creado_en_utc.tzinfo is None:
+        creado_en_utc = creado_en_utc.replace(tzinfo=UTC)
+    local = creado_en_utc.astimezone(ZONA_NOMBRE)
+    return f"{tipo or TIPO_POR_DEFECTO} · {local.day} {MESES[local.month - 1]} {local.year}"
 
 
 def _uuid(valor: uuid.UUID) -> str:
@@ -234,7 +254,7 @@ def _guardar(
                 documento_id=documento_id,
                 paciente_id=paciente_id,
                 tipo_doc_id=None,
-                nombre=f"Documento - {ahora.date().isoformat()}",
+                nombre=nombre_generico(None, ahora),
                 texto_anonimizado=texto_canonico,
                 hash_fichero=hash_fichero,
                 estado_anon="pendiente",
@@ -289,6 +309,42 @@ def _guardar(
             return documento_id
     except _NoGuardar as sin_guardar:
         return sin_guardar.resultado
+
+
+def cargar_documentos_validados(paciente_id: uuid.UUID) -> list[tuple[str, str]]:
+    """Pares (nombre, texto) de los documentos `validado` del paciente.
+
+    Como máximo tres, en orden de `creado_en` y después `documento_id`. El
+    filtro por paciente, estado y `posiciones_validas` va en SQL, y solo se
+    piden las columnas que usa la conversación (ACO-044 §8.2).
+
+    Un documento cuyo hash no coincide (ACO-036) se deja fuera sin invalidarlo:
+    la conversación es de solo lectura. El aviso no lleva datos del paciente ni
+    del documento, solo cuántos se han excluido.
+    """
+    with session_scope() as session:
+        filas = session.execute(
+            select(
+                Documento.nombre,
+                Documento.texto_anonimizado,
+                Documento.hash_texto_anonimizado,
+            )
+            .where(
+                Documento.paciente_id == paciente_id,
+                Documento.estado_anon == "validado",
+                Documento.posiciones_validas.is_(True),
+            )
+            .order_by(Documento.creado_en, Documento.documento_id)
+            .limit(MAX_DOCUMENTOS)
+        ).all()
+    utilizables = [fila for fila in filas if hash_coincide(fila)]
+    excluidos = len(filas) - len(utilizables)
+    if excluidos:
+        logger.warning(
+            "Conversación: %d documento(s) excluido(s) por hash no coincidente",
+            excluidos,
+        )
+    return [(fila.nombre, fila.texto_anonimizado) for fila in utilizables]
 
 
 def _etiqueta_visible(

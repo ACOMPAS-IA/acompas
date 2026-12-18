@@ -34,6 +34,7 @@ from app.services.extraction import (
     TextTooLongError,
     UnsupportedFormatError,
 )
+from app.services.documents import nombre_generico
 from app.services.documents import service as documents_service
 from app.services.auth.config import ISSUER_ENV, JWKS_URL_ENV
 
@@ -157,8 +158,9 @@ def test_alta_valida_guarda_documento_etiquetas_y_auditoria(
         assert documento["validado_en"] is None
         assert documento["posiciones_validas"] is True
         assert Decimal(documento["confianza_automatica"]) == Decimal("1")
-        fecha = antes.date().isoformat()
-        assert documento["nombre"] == f"Documento - {fecha}"
+        # ACO-044 P3: formato legible con la fecha de Madrid.
+        assert documento["nombre"] == nombre_generico(None, documento["creado_en"])
+        assert documento["nombre"].startswith("Documento · ")
         assert antes <= documento["creado_en"] <= despues
 
         paciente_fila = connection.execute(
