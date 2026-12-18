@@ -1,10 +1,15 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { AnonymizationResult } from '../api/anonymization.ts'
+import {
+  DocumentsError,
+  type DocumentoResponse,
+} from '../api/documents.ts'
 import {
   MAX_CONVERSATION_DOCUMENT_CHARS,
   ValidationResultPage,
   canOpenConversation,
+  canOpenValidatedDocument,
   replacedDataLabels,
 } from './ValidationResultPage.tsx'
 
@@ -311,3 +316,333 @@ describe('canOpenConversation', () => {
     ).toBe(false)
   })
 })
+
+
+const DOCUMENT_ID = '03600000-0000-4000-8000-000000000001'
+const DOC_TEXT = 'Paciente: [PACIENTE]. Teléfono: 600111222.'
+const TEL = '600111222'
+const MARCA = '[MARCA_USUARIO]'
+const DOC_INVALID_TEXT =
+  'El documento no se puede revisar porque su contenido ya no es válido. Vuelve a subir el documento.'
+
+function documento(
+  overrides: Partial<DocumentoResponse> = {},
+): DocumentoResponse {
+  const inicioPaciente = DOC_TEXT.indexOf('[PACIENTE]')
+  return {
+    documento_id: DOCUMENT_ID,
+    estado_anon: 'pendiente',
+    posiciones_validas: true,
+    texto: DOC_TEXT,
+    etiquetas: [
+      {
+        numero: 1,
+        etiqueta: '[PACIENTE]',
+        tipo_entidad: 'PACIENTE',
+        fuente: 'presidio',
+        confirmada: true,
+        posicion_inicio: inicioPaciente,
+        posicion_fin: inicioPaciente + '[PACIENTE]'.length,
+      },
+    ],
+    ...overrides,
+  }
+}
+
+type GetDocumentMock = Mock<
+  (documentoId: string) => Promise<DocumentoResponse>
+>
+type MarkDocumentMock = Mock<
+  (
+    documentoId: string,
+    inicio: number,
+    fin: number,
+  ) => Promise<DocumentoResponse>
+>
+type ValidateDocumentMock = Mock<
+  (documentoId: string) => Promise<DocumentoResponse>
+>
+
+function renderReview(
+  document: DocumentoResponse = documento(),
+  mocks: {
+    markDocument?: MarkDocumentMock
+    validateDocument?: ValidateDocumentMock
+  } = {},
+) {
+  const getDocument: GetDocumentMock = vi.fn(async () => document)
+  const markDocument: MarkDocumentMock =
+    mocks.markDocument ?? vi.fn(async () => document)
+  const validateDocument: ValidateDocumentMock =
+    mocks.validateDocument ??
+    vi.fn(async () => documento({ estado_anon: 'validado' }))
+  const onContinue = vi.fn()
+  const onRestart = vi.fn()
+  const onValidated = vi.fn()
+  const view = render(
+    <ValidationResultPage
+      documentoId={DOCUMENT_ID}
+      onContinue={onContinue}
+      onRestart={onRestart}
+      onValidated={onValidated}
+      getDocument={getDocument}
+      markDocument={markDocument}
+      validateDocument={validateDocument}
+    />,
+  )
+  return {
+    ...view,
+    getDocument,
+    markDocument,
+    validateDocument,
+    onContinue,
+    onRestart,
+    onValidated,
+  }
+}
+
+function selectFragment(container: HTMLElement, fragment: string) {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT)
+  let node = walker.nextNode() as Text | null
+  while (node) {
+    const index = node.data.indexOf(fragment)
+    if (index >= 0) {
+      const range = document.createRange()
+      range.setStart(node, index)
+      range.setEnd(node, index + fragment.length)
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      fireEvent.mouseUp(container)
+      return
+    }
+    node = walker.nextNode() as Text | null
+  }
+  throw new Error('No se encontró el fragmento en el texto')
+}
+
+describe('ValidationResultPage — revisión y marca (ACO-036)', () => {
+  it('lee el documento guardado, enseña sus etiquetas y confirma sin marcas', async () => {
+    const validated = documento({ estado_anon: 'validado' })
+    const validateDocument: ValidateDocumentMock = vi.fn(async () => validated)
+    const { getDocument, onContinue, onValidated } = renderReview(
+      documento(),
+      { validateDocument },
+    )
+
+    expect(await screen.findByText(/Teléfono: 600111222/)).toBeDefined()
+    expect(getDocument).toHaveBeenCalledWith(DOCUMENT_ID)
+    expect(replacedItems()).toEqual(['tu nombre'])
+    expect(screen.getByText(LABEL_NOTICE)).toBeDefined()
+    expect(screen.getByText(OVER_NOTICE)).toBeDefined()
+    expect(screen.queryByText(/Confianza|ES_DNI/)).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'No he encontrado nada más' }),
+    )
+
+    await waitFor(() =>
+      expect(validateDocument).toHaveBeenCalledWith(DOCUMENT_ID),
+    )
+    expect(await screen.findByRole('heading', { name: 'Documento validado' })).toBeDefined()
+    expect(onValidated).toHaveBeenCalledWith(validated)
+    fireEvent.click(
+      screen.getByRole('button', { name: CONTINUE_LABEL }),
+    )
+    expect(onContinue).toHaveBeenCalledTimes(1)
+  })
+
+  it('previsualiza, cancela y aplica una marca en puntos de código', async () => {
+    const textoConEmoji = '😀 Paciente: 600111222.'
+    const inicio = Array.from(textoConEmoji.slice(0, textoConEmoji.indexOf(TEL))).length
+    const fin = inicio + TEL.length
+    const doc = documento({
+      texto: textoConEmoji,
+      etiquetas: [],
+    })
+    const conMarca = documento({
+      texto: `${textoConEmoji.slice(0, textoConEmoji.indexOf(TEL))}${MARCA}.`,
+      etiquetas: [
+        {
+          numero: 1,
+          etiqueta: MARCA,
+          tipo_entidad: 'MARCA_USUARIO',
+          fuente: 'paciente',
+          confirmada: false,
+          posicion_inicio: inicio,
+          posicion_fin: inicio + MARCA.length,
+        },
+      ],
+    })
+    const markDocument: MarkDocumentMock = vi.fn(async () => conMarca)
+    const validateDocument: ValidateDocumentMock = vi.fn(async () =>
+      documento({ ...conMarca, estado_anon: 'validado' }),
+    )
+    const { onValidated } = renderReview(doc, {
+      markDocument,
+      validateDocument,
+    })
+
+    const pre = await screen.findByLabelText('Texto anonimizado')
+    selectFragment(pre, TEL)
+    expect(await screen.findByText('Vista previa del tramo seleccionado:')).toBeDefined()
+    expect(screen.getByText(TEL)).toBeDefined()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.queryByText('Vista previa del tramo seleccionado:')).toBeNull()
+    expect(markDocument).not.toHaveBeenCalled()
+
+    selectFragment(pre, TEL)
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+
+    await waitFor(() => expect(markDocument).toHaveBeenCalledWith(DOCUMENT_ID, inicio, fin))
+    expect(keyDiffersFromUtf16(textoConEmoji, inicio)).toBe(true)
+    expect(await screen.findByText('1 marca pendiente aplicada al texto.')).toBeDefined()
+    expect(screen.queryByText(TEL)).toBeNull()
+    expect(screen.getByLabelText('Texto anonimizado').textContent).toContain(MARCA)
+    expect(screen.getByText(MARCA)).toBeDefined()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirmar marca y enviar' }),
+    )
+    await waitFor(() =>
+      expect(validateDocument).toHaveBeenCalledWith(DOCUMENT_ID),
+    )
+    expect(onValidated).toHaveBeenCalledWith(
+      expect.objectContaining({ estado_anon: 'validado' }),
+    )
+    expect(await screen.findByRole('heading', { name: 'Documento validado' })).toBeDefined()
+    expect(screen.getByLabelText('Texto anonimizado').textContent).not.toContain(TEL)
+  })
+
+  it('no marca nada y pide volver a subir si el documento está inválido', async () => {
+    const { onRestart, markDocument, validateDocument } = renderReview(
+      documento({ posiciones_validas: false }),
+    )
+
+    expect(await screen.findByRole('heading', { name: 'Documento no válido' })).toBeDefined()
+    expect(screen.getByText(DOC_INVALID_TEXT)).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Aplicar' })).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'No he encontrado nada más' }),
+    ).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Probar con otro documento' }))
+    expect(onRestart).toHaveBeenCalledTimes(1)
+    expect(markDocument).not.toHaveBeenCalled()
+    expect(validateDocument).not.toHaveBeenCalled()
+  })
+
+  it('pasa a inválido si la marca responde document_invalid', async () => {
+    const markDocument: MarkDocumentMock = vi.fn(async () => {
+      throw new DocumentsError('document_invalid')
+    })
+    renderReview(documento({ etiquetas: [] }), { markDocument })
+
+    const pre = await screen.findByLabelText('Texto anonimizado')
+    selectFragment(pre, TEL)
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Documento no válido' })).toBeDefined()
+    expect(screen.getByText(DOC_INVALID_TEXT)).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Aplicar' })).toBeNull()
+  })
+
+  it('muestra el aviso de tramo inválido sin cambiar el texto', async () => {
+    const markDocument: MarkDocumentMock = vi.fn(async () => {
+      throw new DocumentsError('invalid_range')
+    })
+    renderReview(documento({ etiquetas: [] }), { markDocument })
+
+    const pre = await screen.findByLabelText('Texto anonimizado')
+    selectFragment(pre, TEL)
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'El tramo seleccionado no es válido. Selecciona otro tramo del texto.',
+    )
+    expect(screen.getByLabelText('Texto anonimizado').textContent).toContain(TEL)
+  })
+
+  it('avisa de la longitud y no ofrece continuar con 30 001 puntos de código', async () => {
+    const validated = documento({
+      estado_anon: 'validado',
+      texto: 'a'.repeat(MAX_CONVERSATION_DOCUMENT_CHARS + 1),
+      etiquetas: [],
+    })
+    const validateDocument: ValidateDocumentMock = vi.fn(async () => validated)
+    const { onContinue, onRestart } = renderReview(
+      documento({ etiquetas: [] }),
+      { validateDocument },
+    )
+
+    await screen.findByLabelText('Texto anonimizado')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'No he encontrado nada más' }),
+    )
+    expect(await screen.findByText(TOO_LONG_TEXT)).toBeDefined()
+    expect(screen.queryByRole('button', { name: CONTINUE_LABEL })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Probar con otro documento' }))
+    expect(onRestart).toHaveBeenCalledTimes(1)
+    expect(onContinue).not.toHaveBeenCalled()
+  })
+
+  it('muestra un error de carga y permite reintentar o volver a subir', async () => {
+    const getDocument: Mock<(id: string) => Promise<DocumentoResponse>> = vi
+      .fn()
+      .mockRejectedValueOnce(new DocumentsError('document_not_found'))
+      .mockResolvedValueOnce(documento())
+    const onRestart = vi.fn()
+    render(
+      <ValidationResultPage
+        documentoId={DOCUMENT_ID}
+        getDocument={getDocument}
+        onContinue={vi.fn()}
+        onRestart={onRestart}
+      />,
+    )
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'No se ha encontrado el documento.',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByLabelText('Texto anonimizado')).toBeDefined()
+    expect(getDocument).toHaveBeenCalledTimes(2)
+    expect(onRestart).not.toHaveBeenCalled()
+  })
+})
+
+describe('canOpenValidatedDocument', () => {
+  it('solo admite un documento validado, válido y de hasta 30 000 puntos de código', () => {
+    expect(canOpenValidatedDocument(null)).toBe(false)
+    expect(
+      canOpenValidatedDocument(documento({ estado_anon: 'pendiente' })),
+    ).toBe(false)
+    expect(
+      canOpenValidatedDocument(
+        documento({ estado_anon: 'validado', posiciones_validas: false }),
+      ),
+    ).toBe(false)
+    expect(
+      canOpenValidatedDocument(
+        documento({
+          estado_anon: 'validado',
+          texto: 'a'.repeat(MAX_CONVERSATION_DOCUMENT_CHARS),
+        }),
+      ),
+    ).toBe(true)
+    expect(
+      canOpenValidatedDocument(
+        documento({
+          estado_anon: 'validado',
+          texto: 'a'.repeat(MAX_CONVERSATION_DOCUMENT_CHARS + 1),
+        }),
+      ),
+    ).toBe(false)
+  })
+})
+
+function keyDiffersFromUtf16(text: string, codePointOffset: number): boolean {
+  // La selección tras el emoji tiene un desplazamiento en puntos de código
+  // distinto del desplazamiento UTF-16 que usaría `String.prototype.indexOf`.
+  return codePointOffset !== text.indexOf(TEL)
+}

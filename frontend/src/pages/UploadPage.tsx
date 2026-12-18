@@ -1,14 +1,13 @@
 import { useId, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import {
-  AnonymizationError,
-  anonymizeFile as anonymizeFileRequest,
-  anonymizeText,
-  type AnonymizationResult,
-  type AnonymizeFile,
-  type AnonymizeText,
-} from '../api/anonymization.ts'
+import { AnonymizationError } from '../api/anonymization.ts'
 import { SessionExpiredError } from '../api/client.ts'
+import {
+  DocumentsError,
+  uploadDocument as uploadDocumentRequest,
+  uploadTextDocument,
+  type AltaDocumento,
+} from '../api/documents.ts'
 import './UploadPage.css'
 
 // Límites de las fichas ACO-032 (sección 8.2) y ACO-035 (sección 8.1).
@@ -50,9 +49,9 @@ const ERROR_MESSAGES: Record<string, string> = {
 }
 
 type UploadPageProps = {
-  onResult: (result: AnonymizationResult) => void
-  anonymize?: AnonymizeText
-  anonymizeFile?: AnonymizeFile
+  onResult: (outcome: AltaDocumento) => void
+  uploadText?: (text: string) => Promise<AltaDocumento>
+  uploadFile?: (file: File) => Promise<AltaDocumento>
 }
 
 type Phase = 'idle' | 'reading' | 'submitting'
@@ -73,8 +72,8 @@ function isFileExtension(extension: string): extension is '.pdf' | '.jpg' | '.jp
 // la navegación y el pie del disclaimer.
 export function UploadPage({
   onResult,
-  anonymize = anonymizeText,
-  anonymizeFile = anonymizeFileRequest,
+  uploadText = uploadTextDocument,
+  uploadFile = uploadDocumentRequest,
 }: UploadPageProps) {
   const fileId = useId()
   const [file, setFile] = useState<File | null>(null)
@@ -96,7 +95,10 @@ export function UploadPage({
   function failWith(failure: unknown) {
     setPhase('idle')
     if (failure instanceof SessionExpiredError) return
-    if (failure instanceof AnonymizationError) {
+    if (
+      failure instanceof AnonymizationError ||
+      failure instanceof DocumentsError
+    ) {
       setError(ERROR_MESSAGES[failure.detail] ?? ERROR_MESSAGES.request_failed)
     } else {
       setError(ERROR_MESSAGES.request_failed)
@@ -107,7 +109,7 @@ export function UploadPage({
   async function submitFile(selected: File) {
     setPhase('submitting')
     try {
-      const result = await anonymizeFile(selected)
+      const result = await uploadFile(selected)
       setPhase('idle')
       onResult(result)
     } catch (failure) {
@@ -145,7 +147,7 @@ export function UploadPage({
 
     setPhase('submitting')
     try {
-      const result = await anonymize(text)
+      const result = await uploadText(text)
       setPhase('idle')
       onResult(result)
     } catch (failure) {
