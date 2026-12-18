@@ -161,7 +161,7 @@ issue = 37
 
 [[aco]]
 id = "033"
-sprint = "S2"
+sprint = "S3"
 estado = "traspasado"
 issue = 38
 
@@ -199,13 +199,13 @@ issue = 219
 [[aco]]
 id = "039"
 sprint = "S2"
-estado = "en curso"
+estado = "hecho"
 issue = 205
 
 [[aco]]
 id = "040"
-sprint = "S2"
-estado = "en curso"
+sprint = "S3"
+estado = "traspasado"
 issue = 206
 
 [[aco]]
@@ -215,10 +215,35 @@ estado = "hecho"
 issue = 185
 
 [[aco]]
+id = "042"
+sprint = "S3"
+estado = "traspasado"
+sin_ficha = "La ficha no existe todavía: la matriz la nombra y su ADR es ADR-028."
+
+[[aco]]
 id = "043"
 sprint = "S2"
 estado = "en curso"
 issue = 256
+
+[[aco]]
+id = "044"
+sprint = "S2"
+estado = "pendiente"
+sin_ficha = "La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254)."
+
+[[aco]]
+id = "045"
+sprint = "S3"
+estado = "traspasado"
+sin_ficha = "La ficha no existe todavía: traspasada al Sprint 3 (#254)."
+
+[[aco]]
+id = "046"
+sprint = "S2"
+estado = "pendiente"
+issue = 156
+sin_ficha = "La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254)."
 
 [[aco]]
 id = "047"
@@ -240,9 +265,29 @@ issue = 39
 
 [[aco]]
 id = "053"
+sprint = "S3"
+estado = "traspasado"
+issue = 186
+
+[[aco]]
+id = "054"
+sprint = "S3"
+estado = "traspasado"
+issue = 165
+sin_ficha = "La ficha no existe todavía: traspasada al Sprint 3 (#254)."
+
+[[aco]]
+id = "055"
+sprint = "S3"
+estado = "traspasado"
+sin_ficha = "La ficha no existe todavía: traspasada al Sprint 3 (#254)."
+
+[[aco]]
+id = "056"
 sprint = "S2"
 estado = "pendiente"
-issue = 186
+issue = 161
+sin_ficha = "La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254)."
 
 [[aco]]
 id = "057"
