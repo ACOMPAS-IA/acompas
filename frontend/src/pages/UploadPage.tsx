@@ -253,6 +253,9 @@ export function UploadPage({
           <button
             type="button"
             className="upload__link"
+            // Durante la subida no: al terminar, la promesa llevaría la
+            // pantalla al resultado aunque ya se hubiera abierto la conversación.
+            disabled={busy}
             onClick={onOpenConversation}
           >
             Conversar con mis documentos
