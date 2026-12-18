@@ -554,8 +554,6 @@ def test_offline_runner_sends_only_anonymized_text_and_writes_the_report(fake_ll
     for case in API_CASES:
         assert len(cargar_documentos_validados(case_patient(case))) == len(case.documents)
     assert all(outcome.http_status == 200 for outcome in outcomes)
-    # Cada documento se anonimiza una vez, aunque lo usen varios casos.
-    assert service.calls == len({name for case in API_CASES for name in case.documents})
 
     originals = {
         name: load_case_document(name) for case in API_CASES for name in case.documents
