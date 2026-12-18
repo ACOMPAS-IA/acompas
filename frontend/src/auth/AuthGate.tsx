@@ -41,9 +41,12 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
   const [screen, setScreen] = useState<Screen>('upload')
   const [flow, setFlow] = useState<Flow | null>(null)
 
-  // «Conversación» solo aparece cuando hay un documento validado que el
-  // contrato de ACO-030 admite (T-09, R-12). AppShell no tiene estado
-  // deshabilitado. El mismo predicado cierra la navegación y la guardia.
+  // «Continuar» lleva a la conversación cuando hay un documento validado que
+  // el contrato de ACO-030 admite (T-09, R-12). La conversación usa los
+  // documentos validados que carga el servidor (ACO-044, P8), así que también
+  // se abre sin resultado, desde el enlace de la subida. «Conversación»
+  // aparece en la navegación con un documento validado o mientras se está en
+  // ella. AppShell no tiene estado deshabilitado.
   const canConverse =
     flow?.kind === 'document'
       ? canOpenValidatedDocument(flow.validated)
@@ -51,15 +54,8 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
         ? canOpenConversation(flow.result)
         : false
 
-  const validatedText =
-    flow?.kind === 'document'
-      ? flow.validated?.texto ?? null
-      : flow?.kind === 'result'
-        ? flow.result.anonymized_text
-        : null
-
   const navItems = [{ id: 'document', label: 'Documento' }]
-  if (canConverse) {
+  if (canConverse || screen === 'conversation') {
     navItems.push({ id: 'conversation', label: 'Conversación' })
   }
 
@@ -67,7 +63,7 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
 
   function handleNavigate(id: string) {
     if (id === 'conversation') {
-      if (canConverse) setScreen('conversation')
+      setScreen('conversation')
       return
     }
     if (id === 'document') {
@@ -108,6 +104,10 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
     }
   }
 
+  function handleOpenConversation() {
+    setScreen('conversation')
+  }
+
   return (
     <AppShell
       navItems={navItems}
@@ -129,7 +129,12 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
         </div>
       }
     >
-      {screen === 'upload' && <UploadPage onResult={handleResult} />}
+      {screen === 'upload' && (
+        <UploadPage
+          onResult={handleResult}
+          onOpenConversation={handleOpenConversation}
+        />
+      )}
       {screen === 'result' && flow?.kind === 'result' && (
         <ValidationResultPage
           result={flow.result}
@@ -145,9 +150,7 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
           onValidated={handleValidated}
         />
       )}
-      {screen === 'conversation' && validatedText != null && (
-        <ConversationPage documents={[{ text: validatedText }]} />
-      )}
+      {screen === 'conversation' && <ConversationPage />}
     </AppShell>
   )
 }

@@ -53,7 +53,7 @@
 | — | 041 | Prompt v1: historial no fiable | S2 | hecho | [ACO-041](aco/ACO-041.md) | [#185](https://github.com/ACOMPAS-IA/acompas/issues/185) |
 | — | 042 | — | S3 | traspasado | — | — |
 | — | 043 | Guardado del documento anonimizado | S2 | en curso | [ACO-043](aco/ACO-043.md) | [#256](https://github.com/ACOMPAS-IA/acompas/issues/256) |
-| — | 044 | Cita del documento en la respuesta | S2 | en curso | [ACO-044](aco/ACO-044.md) | [#261](https://github.com/ACOMPAS-IA/acompas/issues/261) |
+| — | 044 | Cita del documento en la respuesta | S2 | hecho | [ACO-044](aco/ACO-044.md) | [#261](https://github.com/ACOMPAS-IA/acompas/issues/261) |
 | — | 045 | — | S3 | traspasado | — | — |
 | — | 046 | — | S2 | pendiente | — | [#156](https://github.com/ACOMPAS-IA/acompas/issues/156) |
 | — | 047 | Fixture `authenticated_user` en `conftest.py` | S2 | hecho | [ACO-047](aco/ACO-047.md) | [#110](https://github.com/ACOMPAS-IA/acompas/issues/110) |

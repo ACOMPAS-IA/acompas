@@ -1,20 +1,20 @@
-// Contrato de POST /api/conversation (ficha ACO-030, sección 8).
-// ACO-019 autentica el envío a través del cliente centralizado.
+// Contrato de POST /api/conversation (fichas ACO-030, sección 8, y ACO-044,
+// P2). ACO-019 autentica el envío a través del cliente centralizado. Desde
+// ACO-044 la petición solo lleva los mensajes: el servidor carga los
+// documentos validados del paciente.
 
 import { ApiError, SessionExpiredError, apiRequest } from './client.ts'
 
-// Códigos documentados del endpoint de conversación (ACO-030, sección 8.3).
+// Códigos documentados del endpoint de conversación (ACO-030, sección 8.3, y
+// ACO-044, sección 8.1).
 const CONVERSATION_ALLOWED_DETAILS = [
+  'no_validated_documents',
   'llm_not_configured',
   'llm_busy',
   'llm_unavailable',
   'llm_timeout',
   'llm_error',
 ] as const
-
-export type ConversationDocument = {
-  text: string
-}
 
 export type ConversationRole = 'user' | 'assistant'
 
@@ -24,7 +24,6 @@ export type ConversationMessage = {
 }
 
 export type ConversationRequest = {
-  documents: ConversationDocument[]
   messages: ConversationMessage[]
 }
 
@@ -38,7 +37,8 @@ export type SendConversation = (
 ) => Promise<ConversationResponse>
 
 export class ConversationError extends Error {
-  // Código del backend («llm_busy», «llm_error»…) o «request_failed».
+  // Código del backend («no_validated_documents», «llm_busy», «llm_error»…)
+  // o «request_failed».
   readonly detail: string
 
   constructor(detail: string) {

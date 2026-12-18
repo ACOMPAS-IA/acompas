@@ -102,10 +102,21 @@ class StubGateway:
 
 
 def payload() -> dict[str, Any]:
-    return {
-        "documents": [{"text": DOCUMENT_TEXT}],
-        "messages": [{"role": "user", "content": QUESTION}],
-    }
+    # Desde ACO-044 el documento lo carga el servidor (synthetic_document).
+    return {"messages": [{"role": "user", "content": QUESTION}]}
+
+
+@pytest.fixture(autouse=True)
+def synthetic_document():
+    """Sustituye la carga de documentos por uno sintético, sin base de datos."""
+    from app.api.conversation import get_document_loader
+    from app.main import app
+
+    app.dependency_overrides[get_document_loader] = lambda: lambda _: [
+        ("Documento · 17 dic 2026", DOCUMENT_TEXT)
+    ]
+    yield
+    app.dependency_overrides.pop(get_document_loader, None)
 
 
 @pytest.fixture

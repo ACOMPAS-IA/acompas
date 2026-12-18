@@ -20,8 +20,8 @@ import {
   type ConversationResponse,
 } from './conversation.ts'
 
+// ACO-044 (P2): solo los mensajes; el servidor carga los documentos.
 const REQUEST: ConversationRequest = {
-  documents: [{ text: 'Informe inventado de [PACIENTE].' }],
   messages: [{ role: 'user', content: '¿Qué significa el CA 19-9?' }],
 }
 
@@ -49,6 +49,7 @@ describe('sendConversation', () => {
       },
       {
         allowedDetails: [
+          'no_validated_documents',
           'llm_not_configured',
           'llm_busy',
           'llm_unavailable',
@@ -66,6 +67,24 @@ describe('sendConversation', () => {
 
     expect(error).toBeInstanceOf(ConversationError)
     expect(error.detail).toBe('llm_busy')
+  })
+
+  it('conserva el 409 de «sin documentos validados» (ACO-044)', async () => {
+    apiRequestMock.mockRejectedValue(new ApiError(409, 'no_validated_documents'))
+
+    const error = await sendConversation(REQUEST).catch((reason) => reason)
+
+    expect(error).toBeInstanceOf(ConversationError)
+    expect(error.detail).toBe('no_validated_documents')
+  })
+
+  it('no envía documentos en el cuerpo', async () => {
+    apiRequestMock.mockResolvedValue(RESPONSE)
+
+    await sendConversation(REQUEST)
+
+    const body = JSON.parse(apiRequestMock.mock.calls[0][1].body)
+    expect(Object.keys(body)).toEqual(['messages'])
   })
 
   it('propaga SessionExpiredError sin ocultar la caducidad', async () => {

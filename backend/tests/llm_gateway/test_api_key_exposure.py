@@ -5,7 +5,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api.conversation import get_llm_gateway
+from app.api.conversation import get_document_loader, get_llm_gateway
 from app.main import app
 from app.services.llm_gateway import LLMGateway
 from app.services.llm_gateway.anthropic_provider import AnthropicProvider
@@ -25,10 +25,17 @@ URL = "/api/conversation"
 
 
 def payload():
-    return {
-        "documents": [{"text": DOCUMENT}],
-        "messages": [{"role": "user", "content": QUESTION}],
-    }
+    # Desde ACO-044 el documento lo carga el servidor (fixture de abajo).
+    return {"messages": [{"role": "user", "content": QUESTION}]}
+
+
+@pytest.fixture(autouse=True)
+def synthetic_document():
+    app.dependency_overrides[get_document_loader] = lambda: lambda _: [
+        ("Documento · 17 dic 2026", DOCUMENT)
+    ]
+    yield
+    app.dependency_overrides.pop(get_document_loader, None)
 
 
 def sdk_response(text=ANSWER):

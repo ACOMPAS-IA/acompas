@@ -91,3 +91,28 @@
 .upload__error {
   color: #b91c1c;
 }
+
+/* Acceso a la conversación sin subir nada (ACO-044, P8). Es un botón con
+   aspecto de enlace: no hay router. Sin estilos en línea (ADR-032). */
+.upload__conversation {
+  margin: 0;
+}
+
+.upload__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: #0f766e;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.upload__link:hover {
+  color: #115e59;
+}
+
+.upload__link:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}

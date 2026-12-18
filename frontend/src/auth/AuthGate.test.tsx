@@ -12,6 +12,7 @@ import { User } from 'oidc-client-ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AnonymizationResult } from '../api/anonymization.ts'
 import type { DocumentoResponse } from '../api/documents.ts'
+import { ConversationError } from '../api/conversation.ts'
 import { DISCLAIMER_TEXT } from '../components/disclaimer/Disclaimer.tsx'
 import { buildAuthConfig } from './authConfig.ts'
 import { createAuthService, type AuthManager } from './authService.ts'
@@ -340,8 +341,8 @@ function mockUploadAndDocument() {
 }
 
 describe('AuthGate — flujo E2E', () => {
-  it('sube, revisa, valida y abre la conversación solo con el texto anonimizado', async () => {
-    const { validated } = mockUploadAndDocument()
+  it('sube, revisa, valida y abre la conversación sin enviar el documento', async () => {
+    mockUploadAndDocument()
     sendConversationMock.mockResolvedValue({
       answer: 'Respuesta inventada.',
       truncated: false,
@@ -401,8 +402,8 @@ describe('AuthGate — flujo E2E', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
     })
 
+    // ACO-044 (P2): el servidor carga los documentos validados.
     expect(sendConversationMock).toHaveBeenCalledWith({
-      documents: [{ text: validated.texto }],
       messages: [{ role: 'user', content: '¿Qué significa el resultado?' }],
     })
     expect(await screen.findByText('Respuesta inventada.')).toBeDefined()
@@ -499,8 +500,7 @@ describe('AuthGate — flujo E2E', () => {
     ).toBeDefined()
     expect(screen.getByText(TOO_LONG_TEXT)).toBeDefined()
 
-    // Ni el botón ni la entrada de navegación ofrecen una ruta alternativa:
-    // la guardia de handleContinue no llega a navegar.
+    // Ni el botón ni la entrada de navegación aparecen con este resultado.
     expect(
       screen.queryByRole('button', { name: 'Continuar a la conversación' }),
     ).toBeNull()
@@ -543,10 +543,55 @@ describe('AuthGate — flujo E2E', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
     })
+    // ACO-044 (P2): el servidor carga los documentos validados.
     expect(sendConversationMock).toHaveBeenCalledWith({
-      documents: [{ text: validated.texto }],
       messages: [{ role: 'user', content: '¿Qué significa el resultado?' }],
     })
+  })
+
+  it('abre la conversación desde la subida sin resultado y explica el 409 (ACO-044)', async () => {
+    sendConversationMock.mockRejectedValue(
+      new ConversationError('no_validated_documents'),
+    )
+
+    render(<AuthGate service={authenticatedService()} />)
+    await screen.findByRole('heading', { name: 'Subir documento' })
+    expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Conversar con mis documentos' }),
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Conversación' }),
+    ).toBeDefined()
+    expect(
+      screen
+        .getByRole('button', { name: 'Conversación' })
+        .getAttribute('aria-current'),
+    ).toBe('page')
+    expect(uploadTextMock).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu pregunta' }), {
+      target: { value: '¿Qué dice mi informe?' },
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+    })
+
+    expect(sendConversationMock).toHaveBeenCalledWith({
+      messages: [{ role: 'user', content: '¿Qué dice mi informe?' }],
+    })
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Todavía no tienes documentos revisados con los que conversar.',
+    )
+
+    // Al volver a la subida sin resultado validado, la entrada desaparece.
+    fireEvent.click(screen.getByRole('button', { name: 'Documento' }))
+    expect(
+      screen.getByRole('heading', { name: 'Subir documento' }),
+    ).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
   })
 
   it('descarta el flujo y vuelve al login al caducar la sesión', async () => {
