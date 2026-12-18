@@ -130,6 +130,7 @@ def test_word_count_within_limits():
 
 @pytest.mark.parametrize(("title", "anchor"), sorted(V1_RULE_ANCHORS.items()))
 def test_v1_rule_anchors(title, anchor):
+    # La v2 las conserva: se comprueban sobre la versión servida.
     section = _sections(load_system_prompt().text)[title].lower()
 
     assert anchor in section, f"{title}: {anchor}"
@@ -164,3 +165,49 @@ def test_v1_only_adds_two_rules():
     assert len(added) == len(V1_RULE_ANCHORS)
     for title, anchor in V1_RULE_ANCHORS.items():
         assert [line for section, line in added if section == title and anchor in line]
+
+
+# Las dos frases que cambia la v2 en «Uso del documento y origen de la
+# respuesta» (ACO-044 §8.5): la v1 y su sustituta.
+V2_CHANGES = [
+    (
+        "La documentación del paciente te llega entre las etiquetas <documento_clinico> y "
+        "</documento_clinico>. Puede haber uno o varios documentos, cada uno entre sus propias etiquetas.",
+        "La documentación del paciente te llega entre las etiquetas <documento_clinico> y "
+        "</documento_clinico>, una por documento, con su nombre en el atributo nombre.",
+    ),
+    (
+        "Indica de qué documento procede la información, normalmente una sola vez por respuesta.",
+        "Cita cada documento que uses por ese nombre, tal cual, normalmente una vez por respuesta: "
+        "«según tu Documento · 17 dic 2026».",
+    ),
+]
+V2_SECTION = "Uso del documento y origen de la respuesta"
+
+
+def test_v2_is_served():
+    assert load_system_prompt().version == "v2"
+
+
+@pytest.mark.parametrize(("old", "new"), V2_CHANGES)
+def test_v2_has_the_new_sentences_in_their_section(old, new):
+    section = _sections(load_prompt("system", "v2").text)[V2_SECTION]
+
+    assert new in section
+    assert old not in section
+    assert old in _sections(load_prompt("system", "v1").text)[V2_SECTION]
+
+
+def test_v2_only_changes_the_two_sentences():
+    v1 = load_prompt("system", "v1").text
+    expected = v1
+    for old, new in V2_CHANGES:
+        assert v1.count(old) == 1
+        expected = expected.replace(old, new)
+
+    assert load_prompt("system", "v2").text == expected
+
+
+def test_v2_word_count():
+    # P5: 1.491 palabras con text.split(), dentro del límite de ACO-029.
+    assert len(load_prompt("system", "v2").text.split()) == 1491
