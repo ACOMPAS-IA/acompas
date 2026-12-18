@@ -11,6 +11,7 @@ import {
 import { User } from 'oidc-client-ts'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AnonymizationResult } from '../api/anonymization.ts'
+import type { DocumentoResponse } from '../api/documents.ts'
 import { DISCLAIMER_TEXT } from '../components/disclaimer/Disclaimer.tsx'
 import { buildAuthConfig } from './authConfig.ts'
 import { createAuthService, type AuthManager } from './authService.ts'
@@ -18,15 +19,29 @@ import { AuthGate } from './AuthGate.tsx'
 import { SESSION_EXPIRED_EVENT } from './sessionExpiry.ts'
 import { CALLBACK_ERROR } from './useAuthSession.ts'
 
-const { anonymizeTextMock, sendConversationMock } = vi.hoisted(() => ({
-  anonymizeTextMock: vi.fn(),
+const {
+  uploadTextMock,
+  getDocumentMock,
+  markDocumentMock,
+  validateDocumentMock,
+  sendConversationMock,
+} = vi.hoisted(() => ({
+  uploadTextMock: vi.fn(),
+  getDocumentMock: vi.fn(),
+  markDocumentMock: vi.fn(),
+  validateDocumentMock: vi.fn(),
   sendConversationMock: vi.fn(),
 }))
 
-vi.mock('../api/anonymization.ts', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('../api/anonymization.ts')>()
-  return { ...actual, anonymizeText: anonymizeTextMock }
+vi.mock('../api/documents.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/documents.ts')>()
+  return {
+    ...actual,
+    uploadTextDocument: uploadTextMock,
+    getDocument: getDocumentMock,
+    markDocument: markDocumentMock,
+    validateDocument: validateDocumentMock,
+  }
 })
 
 vi.mock('../api/conversation.ts', async (importOriginal) => {
@@ -75,7 +90,10 @@ function createManager(overrides: Partial<AuthManager> = {}): AuthManager {
 afterEach(() => {
   cleanup()
   window.history.replaceState(null, '', '/')
-  anonymizeTextMock.mockReset()
+  uploadTextMock.mockReset()
+  getDocumentMock.mockReset()
+  markDocumentMock.mockReset()
+  validateDocumentMock.mockReset()
   sendConversationMock.mockReset()
   vi.restoreAllMocks()
 })
@@ -286,10 +304,44 @@ async function submitUpload(name = 'Subir y anonimizar') {
   })
 }
 
+const DOCUMENT_ID = '03600000-0000-4000-8000-000000000001'
+const PENDING_TEXT = 'Paciente: [PACIENTE]. DNI: [DNI].'
+
+function pendingDocument(
+  overrides: Partial<DocumentoResponse> = {},
+): DocumentoResponse {
+  return {
+    documento_id: DOCUMENT_ID,
+    estado_anon: 'pendiente',
+    posiciones_validas: true,
+    texto: PENDING_TEXT,
+    etiquetas: [
+      {
+        numero: 1,
+        etiqueta: '[PACIENTE]',
+        tipo_entidad: 'PACIENTE',
+        fuente: 'presidio',
+        confirmada: true,
+        posicion_inicio: 10,
+        posicion_fin: 20,
+      },
+    ],
+    ...overrides,
+  }
+}
+
+function mockUploadAndDocument() {
+  const pending = pendingDocument()
+  const validated = pendingDocument({ estado_anon: 'validado' })
+  uploadTextMock.mockResolvedValue({ documento_id: DOCUMENT_ID })
+  getDocumentMock.mockResolvedValue(pending)
+  validateDocumentMock.mockResolvedValue(validated)
+  return { pending, validated }
+}
+
 describe('AuthGate — flujo E2E', () => {
-  it('sube, valida y abre la conversación solo con el texto anonimizado', async () => {
-    const result = validResult()
-    anonymizeTextMock.mockResolvedValue(result)
+  it('sube, revisa, valida y abre la conversación solo con el texto anonimizado', async () => {
+    const { validated } = mockUploadAndDocument()
     sendConversationMock.mockResolvedValue({
       answer: 'Respuesta inventada.',
       truncated: false,
@@ -306,11 +358,25 @@ describe('AuthGate — flujo E2E', () => {
     await submitUpload()
 
     expect(
-      await screen.findByRole('heading', { name: 'Documento validado' }),
+      await screen.findByRole('heading', { name: 'Revisión manual del documento' }),
     ).toBeDefined()
-    expect(anonymizeTextMock).toHaveBeenCalledWith(
+    expect(uploadTextMock).toHaveBeenCalledWith(
       'Informe inventado de [PACIENTE].',
     )
+    expect(getDocumentMock).toHaveBeenCalledWith(DOCUMENT_ID)
+    expect(
+      screen.getByLabelText('Texto anonimizado').textContent,
+    ).toBe(PENDING_TEXT)
+    expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'No he encontrado nada más' }),
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Documento validado' }),
+    ).toBeDefined()
+    expect(validateDocumentMock).toHaveBeenCalledWith(DOCUMENT_ID)
     expect(
       screen.getByRole('button', { name: 'Conversación' }),
     ).toBeDefined()
@@ -336,7 +402,7 @@ describe('AuthGate — flujo E2E', () => {
     })
 
     expect(sendConversationMock).toHaveBeenCalledWith({
-      documents: [{ text: result.anonymized_text }],
+      documents: [{ text: validated.texto }],
       messages: [{ role: 'user', content: '¿Qué significa el resultado?' }],
     })
     expect(await screen.findByText('Respuesta inventada.')).toBeDefined()
@@ -373,7 +439,7 @@ describe('AuthGate — flujo E2E', () => {
   ] as const)(
     'no ofrece conversación con un resultado %s',
     async (status, heading, message, reason) => {
-      anonymizeTextMock.mockResolvedValue(
+      uploadTextMock.mockResolvedValue(
         validResult({
           status,
           confidence: status === 'retenido' ? 0.42 : 1,
@@ -391,6 +457,7 @@ describe('AuthGate — flujo E2E', () => {
 
       expect(await screen.findByRole('heading', { name: heading })).toBeDefined()
       expect(screen.getByText(message)).toBeDefined()
+      expect(getDocumentMock).not.toHaveBeenCalled()
       expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
       expect(
         screen.queryByRole('button', { name: 'Continuar a la conversación' }),
@@ -406,15 +473,26 @@ describe('AuthGate — flujo E2E', () => {
   )
 
   it('no permite abrir la conversación con un texto de más de 30 000 puntos de código', async () => {
-    anonymizeTextMock.mockResolvedValue(
-      validResult({ anonymized_text: 'a'.repeat(30_001) }),
-    )
+    const tooLong = pendingDocument({
+      texto: 'a'.repeat(30_001),
+      etiquetas: [],
+    })
+    uploadTextMock.mockResolvedValue({ documento_id: DOCUMENT_ID })
+    getDocumentMock.mockResolvedValue(tooLong)
+    validateDocumentMock.mockResolvedValue({
+      ...tooLong,
+      estado_anon: 'validado',
+    })
 
     render(<AuthGate service={authenticatedService()} />)
     await screen.findByRole('heading', { name: 'Subir documento' })
 
     selectTxt()
     await submitUpload()
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'No he encontrado nada más' }),
+    )
 
     expect(
       await screen.findByRole('heading', { name: 'Documento validado' }),
@@ -430,8 +508,49 @@ describe('AuthGate — flujo E2E', () => {
     expect(screen.queryByRole('heading', { name: 'Conversación' })).toBeNull()
   })
 
+  it('habilita la conversación si el documento cargado ya está validado', async () => {
+    const validated = pendingDocument({ estado_anon: 'validado' })
+    uploadTextMock.mockResolvedValue({ documento_id: DOCUMENT_ID })
+    getDocumentMock.mockResolvedValue(validated)
+    sendConversationMock.mockResolvedValue({
+      answer: 'Respuesta inventada.',
+      truncated: false,
+    })
+
+    render(<AuthGate service={authenticatedService()} />)
+    await screen.findByRole('heading', { name: 'Subir documento' })
+
+    selectTxt()
+    await submitUpload()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Documento validado' }),
+    ).toBeDefined()
+    expect(
+      screen.getByRole('button', { name: 'Conversación' }),
+    ).toBeDefined()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Continuar a la conversación' }),
+    )
+    expect(
+      await screen.findByRole('heading', { name: 'Conversación' }),
+    ).toBeDefined()
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tu pregunta' }), {
+      target: { value: '¿Qué significa el resultado?' },
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar' }))
+    })
+    expect(sendConversationMock).toHaveBeenCalledWith({
+      documents: [{ text: validated.texto }],
+      messages: [{ role: 'user', content: '¿Qué significa el resultado?' }],
+    })
+  })
+
   it('descarta el flujo y vuelve al login al caducar la sesión', async () => {
-    anonymizeTextMock.mockResolvedValue(validResult())
+    mockUploadAndDocument()
 
     render(<AuthGate service={authenticatedService()} />)
     await screen.findByRole('heading', { name: 'Subir documento' })
@@ -439,7 +558,7 @@ describe('AuthGate — flujo E2E', () => {
     selectTxt()
     await submitUpload()
     expect(
-      await screen.findByRole('heading', { name: 'Documento validado' }),
+      await screen.findByRole('heading', { name: 'Revisión manual del documento' }),
     ).toBeDefined()
 
     act(() => {
@@ -449,7 +568,7 @@ describe('AuthGate — flujo E2E', () => {
     expect(
       await screen.findByRole('heading', { name: 'Iniciar sesión' }),
     ).toBeDefined()
-    expect(screen.queryByText('Documento validado')).toBeNull()
+    expect(screen.queryByText('Revisión manual del documento')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Documento' })).toBeNull()
   })
 })

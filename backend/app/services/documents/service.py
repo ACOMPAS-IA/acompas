@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.db.models.documents import (
@@ -25,8 +26,12 @@ from .catalog import ETIQUETA_POR_ENTIDAD, PERSON_ENTIDADES
 
 # Valor fijo de ADR-033 §10: no se lee de ninguna variable de entorno.
 MAX_DOCUMENTOS = 3
+ETIQUETA_MARCA = "[MARCA_USUARIO]"
+TIPO_ENTIDAD_MARCA = "MARCA_USUARIO"
 
 CONSTRAINT_DUPLICADO = "uq_documento_paciente_id"
+
+logger = logging.getLogger("app.services.documents")
 
 
 class DocumentoDuplicadoError(Exception):
@@ -134,12 +139,52 @@ def guardar_documento(
     servicio_anonimizacion,
     ip_origen: str | None,
 ) -> uuid.UUID | AnonymizationResult:
+    """Alta transaccional de un fichero: UUID o resultado no guardado."""
+    return _guardar(
+        hash_fichero=hash_ficha(data),
+        data=data,
+        texto_previo=None,
+        paciente_id=paciente_id,
+        extractor=extractor,
+        servicio_anonimizacion=servicio_anonimizacion,
+        ip_origen=ip_origen,
+    )
+
+
+def guardar_texto_documento(
+    *,
+    texto: str,
+    paciente_id: uuid.UUID,
+    servicio_anonimizacion,
+    ip_origen: str | None,
+) -> uuid.UUID | AnonymizationResult:
+    """Alta transaccional de un `.txt` ya leído y validado en el cliente."""
+    return _guardar(
+        hash_fichero=hash_ficha(texto.encode("utf-8")),
+        data=None,
+        texto_previo=texto,
+        paciente_id=paciente_id,
+        extractor=None,
+        servicio_anonimizacion=servicio_anonimizacion,
+        ip_origen=ip_origen,
+    )
+
+
+def _guardar(
+    *,
+    hash_fichero: str,
+    data: bytes | None,
+    texto_previo: str | None,
+    paciente_id: uuid.UUID,
+    extractor,
+    servicio_anonimizacion,
+    ip_origen: str | None,
+) -> uuid.UUID | AnonymizationResult:
     """Alta transaccional: devuelve el UUID o el resultado no guardado.
 
     El duplicado y el límite se comprueban con la fila `PACIENTE` bloqueada
     (ACO-043 P5 y §8.3). Cualquier rechazo deshace la transacción entera.
     """
-    hash_fichero = hash_ficha(data)
     ahora = datetime.now(UTC).replace(tzinfo=None)
 
     try:
@@ -165,16 +210,20 @@ def guardar_documento(
             if total >= MAX_DOCUMENTOS:
                 raise LimiteDocumentosError
 
-            extraido = extractor.extract(data)
-            if extraido.reason is not None:
-                raise _NoGuardar(
-                    AnonymizationResult(
-                        status=AnonymizationStatus.ILEGIBLE,
-                        reason=extraido.reason,
+            if texto_previo is None:
+                extraido = extractor.extract(data)
+                if extraido.reason is not None:
+                    raise _NoGuardar(
+                        AnonymizationResult(
+                            status=AnonymizationStatus.ILEGIBLE,
+                            reason=extraido.reason,
+                        )
                     )
-                )
+                texto_extraido = extraido.text
+            else:
+                texto_extraido = texto_previo
 
-            detallado = servicio_anonimizacion.anonymize_detailed(extraido.text)
+            detallado = servicio_anonimizacion.anonymize_detailed(texto_extraido)
             resultado = detallado.result
             if resultado.status is not AnonymizationStatus.VALIDADO:
                 raise _NoGuardar(resultado)
@@ -257,78 +306,134 @@ def _etiqueta_visible(
     return etiqueta_catalogo
 
 
+def buscar_documento(
+    session,
+    documento_id: uuid.UUID,
+    paciente_id: uuid.UUID,
+    *,
+    bloquear: bool = False,
+) -> Documento | None:
+    """Busca el documento del paciente, opcionalmente bloqueando la fila."""
+    consulta = select(Documento).where(
+        Documento.documento_id == documento_id,
+        Documento.paciente_id == paciente_id,
+    )
+    if bloquear:
+        consulta = consulta.with_for_update()
+    return session.execute(consulta).scalar_one_or_none()
+
+
+def hash_coincide(documento: Documento) -> bool:
+    return documento.hash_texto_anonimizado == hash_texto(
+        documento.texto_anonimizado
+    )
+
+
+def invalidar_documento(session, documento: Documento) -> None:
+    """Marca el documento inválido y descarta las marcas del paciente (P5).
+
+    El incidente se registra sin contenido (ADR-022 §4): solo el UUID del
+    documento, que no es el texto ni el tramo.
+    """
+    documento.posiciones_validas = False
+    session.execute(
+        delete(EtiquetaAnonimizacion).where(
+            EtiquetaAnonimizacion.documento_id == documento.documento_id,
+            EtiquetaAnonimizacion.fuente == "paciente",
+        )
+    )
+    session.flush()
+    logger.warning(
+        "Documento inválido: el hash del texto no coincide (documento_id=%s)",
+        documento.documento_id,
+    )
+
+
+def comprobar_y_leer(
+    session,
+    documento_id: uuid.UUID,
+    paciente_id: uuid.UUID,
+    *,
+    bloquear: bool = False,
+) -> Documento | None:
+    """Busca el documento y, si el hash no coincide, lo invalida."""
+    documento = buscar_documento(
+        session, documento_id, paciente_id, bloquear=bloquear
+    )
+    if documento is None:
+        return None
+    if documento.posiciones_validas and not hash_coincide(documento):
+        invalidar_documento(session, documento)
+    return documento
+
+
+def respuesta_documento(session, documento: Documento) -> dict:
+    """Construye la respuesta de §8.1 a partir de un `Documento` cargado."""
+    etiquetas = session.execute(
+        select(
+            EtiquetaAnonimizacion.numero,
+            EtiquetaAnonimizacion.tipo_entidad,
+            EtiquetaAnonimizacion.fuente,
+            EtiquetaAnonimizacion.confirmada,
+            EtiquetaAnonimizacion.posicion_inicio,
+            EtiquetaAnonimizacion.posicion_fin,
+            TipoEtiqueta.etiqueta.label("etiqueta_catalogo"),
+        )
+        .join(
+            TipoEtiqueta,
+            EtiquetaAnonimizacion.tipo_etiqueta_id
+            == TipoEtiqueta.tipo_etiqueta_id,
+        )
+        .where(EtiquetaAnonimizacion.documento_id == documento.documento_id)
+        .order_by(
+            EtiquetaAnonimizacion.posicion_inicio,
+            EtiquetaAnonimizacion.numero,
+        )
+    ).all()
+
+    numeros_paciente = {
+        etiqueta.numero
+        for etiqueta in etiquetas
+        if etiqueta.tipo_entidad == "PACIENTE"
+    }
+    varios_pacientes = len(numeros_paciente) > 1
+
+    return {
+        "documento_id": documento.documento_id,
+        "estado_anon": documento.estado_anon,
+        "posiciones_validas": documento.posiciones_validas,
+        "texto": documento.texto_anonimizado,
+        "etiquetas": [
+            {
+                "numero": etiqueta.numero,
+                "etiqueta": _etiqueta_visible(
+                    etiqueta.etiqueta_catalogo,
+                    etiqueta.tipo_entidad,
+                    etiqueta.numero,
+                    varios_pacientes,
+                ),
+                "tipo_entidad": etiqueta.tipo_entidad,
+                "fuente": etiqueta.fuente,
+                "confirmada": etiqueta.confirmada,
+                "posicion_inicio": etiqueta.posicion_inicio,
+                "posicion_fin": etiqueta.posicion_fin,
+            }
+            for etiqueta in etiquetas
+        ],
+    }
+
+
 def obtener_documento(
     documento_id: uuid.UUID, paciente_id: uuid.UUID
 ) -> dict | None:
     """Lee el documento del paciente dueño con sus etiquetas ordenadas.
 
     El texto se pide explícitamente solo en esta consulta; las de duplicado y
-    límite no lo cargan (ADR-030 §8; ACO-043 §8.4).
+    límite no lo cargan (ADR-030 §8; ACO-043 §8.4). Si el hash no coincide,
+    el documento se invalida y se descartan las marcas del paciente.
     """
     with session_scope() as session:
-        fila = session.execute(
-            select(
-                Documento.documento_id,
-                Documento.estado_anon,
-                Documento.posiciones_validas,
-                Documento.texto_anonimizado,
-            ).where(
-                Documento.documento_id == documento_id,
-                Documento.paciente_id == paciente_id,
-            )
-        ).first()
-        if fila is None:
+        documento = comprobar_y_leer(session, documento_id, paciente_id)
+        if documento is None:
             return None
-
-        etiquetas = session.execute(
-            select(
-                EtiquetaAnonimizacion.numero,
-                EtiquetaAnonimizacion.tipo_entidad,
-                EtiquetaAnonimizacion.fuente,
-                EtiquetaAnonimizacion.confirmada,
-                EtiquetaAnonimizacion.posicion_inicio,
-                EtiquetaAnonimizacion.posicion_fin,
-                TipoEtiqueta.etiqueta.label("etiqueta_catalogo"),
-            )
-            .join(
-                TipoEtiqueta,
-                EtiquetaAnonimizacion.tipo_etiqueta_id
-                == TipoEtiqueta.tipo_etiqueta_id,
-            )
-            .where(EtiquetaAnonimizacion.documento_id == documento_id)
-            .order_by(
-                EtiquetaAnonimizacion.posicion_inicio,
-                EtiquetaAnonimizacion.numero,
-            )
-        ).all()
-
-        numeros_paciente = {
-            etiqueta.numero
-            for etiqueta in etiquetas
-            if etiqueta.tipo_entidad == "PACIENTE"
-        }
-        varios_pacientes = len(numeros_paciente) > 1
-
-        return {
-            "documento_id": fila.documento_id,
-            "estado_anon": fila.estado_anon,
-            "posiciones_validas": fila.posiciones_validas,
-            "texto": fila.texto_anonimizado,
-            "etiquetas": [
-                {
-                    "numero": etiqueta.numero,
-                    "etiqueta": _etiqueta_visible(
-                        etiqueta.etiqueta_catalogo,
-                        etiqueta.tipo_entidad,
-                        etiqueta.numero,
-                        varios_pacientes,
-                    ),
-                    "tipo_entidad": etiqueta.tipo_entidad,
-                    "fuente": etiqueta.fuente,
-                    "confirmada": etiqueta.confirmada,
-                    "posicion_inicio": etiqueta.posicion_inicio,
-                    "posicion_fin": etiqueta.posicion_fin,
-                }
-                for etiqueta in etiquetas
-            ],
-        }
+        return respuesta_documento(session, documento)

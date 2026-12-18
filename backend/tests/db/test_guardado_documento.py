@@ -32,8 +32,13 @@ def _migracion():
     return modulo
 
 
-def test_catalogo_tiene_las_19_filas_con_uuid_fijo(engine: Engine) -> None:
-    """AC-02: 19 etiquetas sin numeral, UUID fijo y sin `[MARCA_USUARIO]`."""
+UUID_MARCA = "03600000-0000-4000-8000-000000000001"
+
+
+def test_catalogo_tiene_las_19_filas_de_0003_mas_marca_usuario(
+    engine: Engine,
+) -> None:
+    """ACO-043 AC-02 y ACO-036: 19 etiquetas de presidio y `[MARCA_USUARIO]`."""
     with engine.connect() as connection:
         filas = connection.execute(
             sa.text(
@@ -43,15 +48,22 @@ def test_catalogo_tiene_las_19_filas_con_uuid_fijo(engine: Engine) -> None:
         ).all()
 
     migracion = _migracion()
-    assert len(filas) == 19
-    assert {fila.etiqueta for fila in filas} == set(migracion.ETIQUETAS)
-    assert "[MARCA_USUARIO]" not in {fila.etiqueta for fila in filas}
-    assert {fila.descripcion for fila in filas} == {None}
+    assert len(filas) == 20
+    etiquetas = {fila.etiqueta for fila in filas}
+    assert etiquetas == set(migracion.ETIQUETAS) | {"[MARCA_USUARIO]"}
     esperados = {
         etiqueta: migracion._uuid_etiqueta(indice)
         for indice, etiqueta in enumerate(migracion.ETIQUETAS, start=1)
     }
+    esperados["[MARCA_USUARIO]"] = uuid.UUID(UUID_MARCA)
     assert {fila.etiqueta: fila.tipo_etiqueta_id for fila in filas} == esperados
+    descripciones = {fila.etiqueta: fila.descripcion for fila in filas}
+    assert descripciones["[MARCA_USUARIO]"] == "Marca manual del paciente (Nivel 3)"
+    assert {
+        etiqueta: descripcion
+        for etiqueta, descripcion in descripciones.items()
+        if etiqueta != "[MARCA_USUARIO]"
+    } == {etiqueta: None for etiqueta in migracion.ETIQUETAS}
 
 
 def test_downgrade_restaura_el_esquema_y_retira_el_catalogo(
@@ -86,10 +98,28 @@ def test_downgrade_restaura_el_esquema_y_retira_el_catalogo(
                 connection.execute(
                     sa.text("SELECT count(*) FROM tipo_etiqueta")
                 ).scalar_one()
-                == 19
+                == 20
             )
     finally:
         engine.dispose()
+
+
+def test_0004_se_puede_bajar_a_0003_sin_tocar_las_19_etiquetas(
+    migrated: str, engine: Engine
+) -> None:
+    """ACO-036: `downgrade 0003` retira solo `[MARCA_USUARIO]`."""
+    command.downgrade(config(), "0003")
+    with engine.connect() as connection:
+        etiquetas = {
+            fila[0]
+            for fila in connection.execute(
+                sa.text("SELECT etiqueta FROM tipo_etiqueta")
+            ).all()
+        }
+    assert len(etiquetas) == 19
+    assert "[MARCA_USUARIO]" not in etiquetas
+    command.upgrade(config(), "head")
+    command.check(config())
 
 
 def test_unicidad_de_etiquetas_admite_mismo_numero_en_distinta_posicion(

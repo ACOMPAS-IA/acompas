@@ -25,7 +25,7 @@ from app.api.anonymization import (
 from app.api.auth import get_current_user
 from app.services.anonymization import AnonymizationService
 from app.services.anonymization.config import AnonymizationConfigurationError
-from app.services.anonymization.models import AnonymizationResult
+from app.services.anonymization.models import AnonymizationResult, MAX_TEXT_CHARS
 from app.services.audit import client_ip, trusted_proxies_from_env
 from app.services.auth import Principal
 from app.services.documents import (
@@ -35,6 +35,15 @@ from app.services.documents import (
     guardar_documento,
     obtener_documento,
 )
+from app.services.documents.marking import (
+    DocumentoInvalidoError,
+    DocumentoNoEncontradoError,
+    DocumentoNoPendienteError,
+    RangoInvalidoError,
+    marcar_documento,
+    validar_documento,
+)
+from app.services.documents.service import guardar_texto_documento
 from app.services.extraction import (
     DocumentExtractor,
     ExtractionConfigurationError,
@@ -67,6 +76,15 @@ class DocumentoResponse(BaseModel):
     posiciones_validas: bool
     texto: str
     etiquetas: list[EtiquetaDocumento]
+
+
+class MarcaRequest(BaseModel):
+    inicio: int
+    fin: int
+
+
+class TextoRequest(BaseModel):
+    text: str
 
 
 def _read_upload(file: UploadFile) -> bytes:
@@ -165,6 +183,50 @@ def upload_document(
     )
 
 
+@router.post("/documents/text", response_model=None)
+def upload_text_document(
+    request: Request,
+    payload: TextoRequest,
+    principal: Annotated[Principal, Depends(get_current_user)],
+    service: Annotated[
+        AnonymizationService, Depends(get_anonymization_service)
+    ],
+):
+    """Guarda un documento anonimizado recibido como texto UTF-8 (`.txt`)."""
+    if len(payload.text) > MAX_TEXT_CHARS:
+        raise HTTPException(status_code=422, detail="text_too_long")
+    try:
+        ip_origen = _request_ip(request)
+        outcome = guardar_texto_documento(
+            texto=payload.text,
+            paciente_id=principal.user_id,
+            servicio_anonimizacion=service,
+            ip_origen=ip_origen,
+        )
+    except AnonymizationConfigurationError:
+        raise HTTPException(
+            status_code=503, detail="anonymization_not_configured"
+        ) from None
+    except PacienteInactivoError:
+        raise HTTPException(status_code=403, detail="forbidden") from None
+    except DocumentoDuplicadoError:
+        raise HTTPException(
+            status_code=409, detail="duplicate_document"
+        ) from None
+    except LimiteDocumentosError:
+        raise HTTPException(status_code=409, detail="limit_exceeded") from None
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.error("Document text upload failed: %s", type(error).__name__)
+        raise RuntimeError(INTERNAL_ERROR) from None
+    if isinstance(outcome, AnonymizationResult):
+        return outcome
+    return JSONResponse(
+        status_code=201, content={"documento_id": str(outcome)}
+    )
+
+
 @router.get("/documents/{documento_id}", response_model=DocumentoResponse)
 def read_document(
     documento_id: uuid.UUID,
@@ -178,4 +240,70 @@ def read_document(
         raise RuntimeError(INTERNAL_ERROR) from None
     if documento is None:
         raise HTTPException(status_code=404, detail="document_not_found")
+    return DocumentoResponse(**documento)
+
+
+@router.post("/documents/{documento_id}/marks", response_model=DocumentoResponse)
+def mark_document(
+    documento_id: uuid.UUID,
+    payload: MarcaRequest,
+    principal: Annotated[Principal, Depends(get_current_user)],
+) -> DocumentoResponse:
+    """Sustituye un tramo por `[MARCA_USUARIO]` (ACO-036 §8.2)."""
+    try:
+        documento = marcar_documento(
+            documento_id,
+            principal.user_id,
+            payload.inicio,
+            payload.fin,
+        )
+    except DocumentoNoEncontradoError:
+        raise HTTPException(
+            status_code=404, detail="document_not_found"
+        ) from None
+    except DocumentoNoPendienteError:
+        raise HTTPException(
+            status_code=409, detail="document_not_pending"
+        ) from None
+    except DocumentoInvalidoError:
+        raise HTTPException(
+            status_code=409, detail="document_invalid"
+        ) from None
+    except RangoInvalidoError:
+        raise HTTPException(status_code=422, detail="invalid_range") from None
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.error("Document mark failed: %s", type(error).__name__)
+        raise RuntimeError(INTERNAL_ERROR) from None
+    return DocumentoResponse(**documento)
+
+
+@router.post(
+    "/documents/{documento_id}/validate", response_model=DocumentoResponse
+)
+def validate_document(
+    documento_id: uuid.UUID,
+    principal: Annotated[Principal, Depends(get_current_user)],
+) -> DocumentoResponse:
+    """Pasa el documento a `validado` (ACO-036 §8.4)."""
+    try:
+        documento = validar_documento(documento_id, principal.user_id)
+    except DocumentoNoEncontradoError:
+        raise HTTPException(
+            status_code=404, detail="document_not_found"
+        ) from None
+    except DocumentoNoPendienteError:
+        raise HTTPException(
+            status_code=409, detail="document_not_pending"
+        ) from None
+    except DocumentoInvalidoError:
+        raise HTTPException(
+            status_code=409, detail="document_invalid"
+        ) from None
+    except HTTPException:
+        raise
+    except Exception as error:
+        logger.error("Document validate failed: %s", type(error).__name__)
+        raise RuntimeError(INTERNAL_ERROR) from None
     return DocumentoResponse(**documento)

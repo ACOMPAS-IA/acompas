@@ -1,5 +1,10 @@
 import { useState } from 'react'
 import type { AnonymizationResult } from '../api/anonymization.ts'
+import {
+  esDocumentoGuardado,
+  type AltaDocumento,
+  type DocumentoResponse,
+} from '../api/documents.ts'
 import { Disclaimer } from '../components/disclaimer/Disclaimer.tsx'
 import { AppShell } from '../components/layout/AppShell.tsx'
 import { AuthShell } from '../components/layout/AuthShell.tsx'
@@ -9,12 +14,21 @@ import { UploadPage } from '../pages/UploadPage.tsx'
 import {
   ValidationResultPage,
   canOpenConversation,
+  canOpenValidatedDocument,
 } from '../pages/ValidationResultPage.tsx'
 import { useAuthSession } from './useAuthSession.ts'
 import type { AuthService } from './authService.ts'
 import './auth.css'
 
 type Screen = 'upload' | 'result' | 'conversation'
+
+type Flow =
+  | {
+      kind: 'document'
+      documentoId: string
+      validated: DocumentoResponse | null
+    }
+  | { kind: 'result'; result: AnonymizationResult }
 
 type AuthenticatedAppProps = {
   email: string | null
@@ -25,12 +39,24 @@ type AuthenticatedAppProps = {
 // de sesión). No hay router ni almacenamiento.
 function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
   const [screen, setScreen] = useState<Screen>('upload')
-  const [result, setResult] = useState<AnonymizationResult | null>(null)
+  const [flow, setFlow] = useState<Flow | null>(null)
 
   // «Conversación» solo aparece cuando hay un documento validado que el
   // contrato de ACO-030 admite (T-09, R-12). AppShell no tiene estado
   // deshabilitado. El mismo predicado cierra la navegación y la guardia.
-  const canConverse = canOpenConversation(result)
+  const canConverse =
+    flow?.kind === 'document'
+      ? canOpenValidatedDocument(flow.validated)
+      : flow?.kind === 'result'
+        ? canOpenConversation(flow.result)
+        : false
+
+  const validatedText =
+    flow?.kind === 'document'
+      ? flow.validated?.texto ?? null
+      : flow?.kind === 'result'
+        ? flow.result.anonymized_text
+        : null
 
   const navItems = [{ id: 'document', label: 'Documento' }]
   if (canConverse) {
@@ -51,18 +77,33 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
     }
   }
 
-  function handleResult(next: AnonymizationResult) {
-    setResult(next)
+  function handleResult(outcome: AltaDocumento) {
+    if (esDocumentoGuardado(outcome)) {
+      setFlow({
+        kind: 'document',
+        documentoId: outcome.documento_id,
+        validated: null,
+      })
+    } else {
+      setFlow({ kind: 'result', result: outcome })
+    }
     setScreen('result')
   }
 
+  function handleValidated(document: DocumentoResponse) {
+    setFlow((current) => {
+      if (current?.kind !== 'document') return current
+      return { ...current, validated: document }
+    })
+  }
+
   function handleRestart() {
-    setResult(null)
+    setFlow(null)
     setScreen('upload')
   }
 
   function handleContinue() {
-    if (canOpenConversation(result)) {
+    if (canConverse) {
       setScreen('conversation')
     }
   }
@@ -89,15 +130,23 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
       }
     >
       {screen === 'upload' && <UploadPage onResult={handleResult} />}
-      {screen === 'result' && result && (
+      {screen === 'result' && flow?.kind === 'result' && (
         <ValidationResultPage
-          result={result}
+          result={flow.result}
           onContinue={handleContinue}
           onRestart={handleRestart}
         />
       )}
-      {screen === 'conversation' && result?.anonymized_text != null && (
-        <ConversationPage documents={[{ text: result.anonymized_text }]} />
+      {screen === 'result' && flow?.kind === 'document' && (
+        <ValidationResultPage
+          documentoId={flow.documentoId}
+          onContinue={handleContinue}
+          onRestart={handleRestart}
+          onValidated={handleValidated}
+        />
+      )}
+      {screen === 'conversation' && validatedText != null && (
+        <ConversationPage documents={[{ text: validatedText }]} />
       )}
     </AppShell>
   )
