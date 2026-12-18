@@ -6,17 +6,19 @@ import {
   screen,
 } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type {
-  ConversationRequest,
-  ConversationResponse,
-  SendConversation,
+import {
+  ConversationError,
+  type ConversationRequest,
+  type ConversationResponse,
+  type SendConversation,
 } from '../api/conversation.ts'
 import { ConversationPage } from './ConversationPage.tsx'
 
-// Textos breves e inventados, con etiquetas de anonimización (ficha ACO-030, sección 9).
-const DOCUMENTS = [{ text: 'Informe inventado de [PACIENTE]. Firma [SANITARIO_1].' }]
+// Textos breves e inventados (ficha ACO-030, sección 9).
 const ANSWER = 'Respuesta inventada sobre el informe.'
 const ERROR_TEXT = 'No se ha podido obtener respuesta. Inténtalo de nuevo.'
+const NO_DOCUMENTS_TEXT =
+  'Todavía no tienes documentos revisados con los que conversar.'
 const TRUNCATED_TEXT = 'La respuesta se ha cortado por su longitud.'
 const LIMIT_TEXT = 'Has llegado al máximo de 10 preguntas en esta conversación.'
 
@@ -58,30 +60,30 @@ async function ask(text: string) {
 describe('ConversationPage', () => {
   it('muestra la pregunta y la respuesta', async () => {
     const send = answering()
-    render(<ConversationPage documents={DOCUMENTS} send={send} />)
+    render(<ConversationPage send={send} />)
 
     await ask('¿Qué significa en rango?')
 
     expect(screen.getByText('¿Qué significa en rango?')).toBeDefined()
     expect(screen.getByText(ANSWER)).toBeDefined()
     expect(send).toHaveBeenCalledWith({
-      documents: DOCUMENTS,
       messages: [{ role: 'user', content: '¿Qué significa en rango?' }],
     })
     expect((field() as HTMLTextAreaElement).value).toBe('')
   })
 
-  it('envía la conversación completa con los documentos en la segunda pregunta', async () => {
+  it('envía la conversación completa, sin documentos, en la segunda pregunta', async () => {
     const send = answering()
-    render(<ConversationPage documents={DOCUMENTS} send={send} />)
+    render(<ConversationPage send={send} />)
 
     await ask('Primera pregunta')
     await ask('Segunda pregunta')
 
     expect(send).toHaveBeenCalledTimes(2)
     const request: ConversationRequest = send.mock.calls[1][0]
+    // ACO-044 (P2): el servidor carga los documentos; la petición no los lleva.
+    expect(Object.keys(request)).toEqual(['messages'])
     expect(request).toEqual({
-      documents: DOCUMENTS,
       messages: [
         { role: 'user', content: 'Primera pregunta' },
         { role: 'assistant', content: ANSWER },
@@ -93,7 +95,7 @@ describe('ConversationPage', () => {
   it('desactiva el envío con la pregunta vacía y mientras espera', async () => {
     const pending = deferred()
     const send = vi.fn<SendConversation>(() => pending.promise)
-    render(<ConversationPage documents={DOCUMENTS} send={send} />)
+    render(<ConversationPage send={send} />)
 
     expect((sendButton() as HTMLButtonElement).disabled).toBe(true)
     type('   ')
@@ -117,7 +119,7 @@ describe('ConversationPage', () => {
   })
 
   it('muestra el aviso de truncado', async () => {
-    render(<ConversationPage documents={DOCUMENTS} send={answering(ANSWER, true)} />)
+    render(<ConversationPage send={answering(ANSWER, true)} />)
 
     await ask('Pregunta larga')
 
@@ -125,7 +127,7 @@ describe('ConversationPage', () => {
   })
 
   it('no muestra el aviso si la respuesta no se ha cortado', async () => {
-    render(<ConversationPage documents={DOCUMENTS} send={answering()} />)
+    render(<ConversationPage send={answering()} />)
 
     await ask('Pregunta')
 
@@ -137,7 +139,7 @@ describe('ConversationPage', () => {
       .fn<SendConversation>()
       .mockRejectedValueOnce(new Error('llm_busy'))
       .mockResolvedValueOnce({ answer: ANSWER, truncated: false })
-    render(<ConversationPage documents={DOCUMENTS} send={send} />)
+    render(<ConversationPage send={send} />)
 
     await ask('Pregunta que falla')
 
@@ -156,10 +158,33 @@ describe('ConversationPage', () => {
     ])
   })
 
+  it('explica el 409 de «sin documentos validados» y conserva la pregunta', async () => {
+    const send = vi
+      .fn<SendConversation>()
+      .mockRejectedValueOnce(new ConversationError('no_validated_documents'))
+    render(<ConversationPage send={send} />)
+
+    await ask('Pregunta sin documentos')
+
+    expect(screen.getByRole('alert').textContent).toBe(NO_DOCUMENTS_TEXT)
+    expect((field() as HTMLTextAreaElement).value).toBe('Pregunta sin documentos')
+  })
+
+  it('usa el mensaje genérico para otros códigos del backend', async () => {
+    const send = vi
+      .fn<SendConversation>()
+      .mockRejectedValueOnce(new ConversationError('llm_busy'))
+    render(<ConversationPage send={send} />)
+
+    await ask('Pregunta')
+
+    expect(screen.getByRole('alert').textContent).toBe(ERROR_TEXT)
+  })
+
   it('muestra como texto una respuesta con etiquetas HTML', async () => {
     const html = '<b>negrita</b> <img src="x" onerror="alert(1)"> <script>alert(1)</script>'
     const { container } = render(
-      <ConversationPage documents={DOCUMENTS} send={answering(html)} />,
+      <ConversationPage send={answering(html)} />,
     )
 
     await ask('Pregunta')
@@ -169,7 +194,7 @@ describe('ConversationPage', () => {
   })
 
   it('da nombre accesible al campo y al botón', () => {
-    render(<ConversationPage documents={DOCUMENTS} send={answering()} />)
+    render(<ConversationPage send={answering()} />)
 
     expect(field()).toBeDefined()
     expect(sendButton()).toBeDefined()
@@ -178,7 +203,7 @@ describe('ConversationPage', () => {
 
   it('envía con Enter y no con Mayús+Enter', async () => {
     const send = answering()
-    render(<ConversationPage documents={DOCUMENTS} send={send} />)
+    render(<ConversationPage send={send} />)
 
     type('Pregunta por teclado')
     fireEvent.keyDown(field(), { key: 'Enter', shiftKey: true })
@@ -194,7 +219,7 @@ describe('ConversationPage', () => {
 
   it('no usa <main> como elemento raíz', () => {
     const { container } = render(
-      <ConversationPage documents={DOCUMENTS} send={answering()} />,
+      <ConversationPage send={answering()} />,
     )
 
     expect(container.firstElementChild?.tagName).toBe('SECTION')
@@ -203,7 +228,7 @@ describe('ConversationPage', () => {
 
   it('pone el texto largo en una burbuja que lo parte', async () => {
     const longWord = 'a'.repeat(500)
-    render(<ConversationPage documents={DOCUMENTS} send={answering(longWord)} />)
+    render(<ConversationPage send={answering(longWord)} />)
 
     await ask('Pregunta')
 
@@ -214,7 +239,7 @@ describe('ConversationPage', () => {
 
   it('se detiene al llegar a 10 preguntas', async () => {
     const send = answering()
-    render(<ConversationPage documents={DOCUMENTS} send={send} />)
+    render(<ConversationPage send={send} />)
 
     for (let index = 1; index <= 9; index++) {
       await ask(`Pregunta ${index}`)

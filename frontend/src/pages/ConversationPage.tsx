@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import {
+  ConversationError,
   sendConversation,
-  type ConversationDocument,
   type ConversationRole,
   type SendConversation,
 } from '../api/conversation.ts'
@@ -15,14 +15,19 @@ const MAX_QUESTIONS = 10
 
 const MAX_QUESTION_CHARS = 2000
 
+const GENERIC_ERROR = 'No se ha podido obtener respuesta. Inténtalo de nuevo.'
+// 409 de ACO-044 (sección 8.7): el paciente no tiene documentos validados.
+const NO_DOCUMENTS_ERROR =
+  'Todavía no tienes documentos revisados con los que conversar.'
+
 type Entry = {
   role: ConversationRole
   content: string
   truncated?: boolean
 }
 
+// Los documentos los carga el servidor (ACO-044, P1): la página no los recibe.
 type ConversationPageProps = {
-  documents: ConversationDocument[]
   send?: SendConversation
 }
 
@@ -50,7 +55,6 @@ function Bubble({ entry }: { entry: Entry }) {
 // Se monta dentro de AppShell (ACO-017), que ya pinta <main>, la cabecera,
 // la navegación y el pie del disclaimer.
 export function ConversationPage({
-  documents,
   send = sendConversation,
 }: ConversationPageProps) {
   const questionId = useId()
@@ -58,7 +62,7 @@ export function ConversationPage({
   const [entries, setEntries] = useState<Entry[]>([])
   const [question, setQuestion] = useState('')
   const [pending, setPending] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const answered = entries.filter((entry) => entry.role === 'user').length
   const limitReached = answered >= MAX_QUESTIONS
@@ -73,11 +77,10 @@ export function ConversationPage({
     const history = entries.map(({ role, content }) => ({ role, content }))
     setPending(text)
     setQuestion('')
-    setFailed(false)
+    setError(null)
     try {
       // Conversación completa en cada pregunta (ficha ACO-030, P1).
       const response = await send({
-        documents,
         messages: [...history, { role: 'user', content: text }],
       })
       setEntries((previous) => [
@@ -89,10 +92,15 @@ export function ConversationPage({
           truncated: response.truncated,
         },
       ])
-    } catch {
+    } catch (failure) {
       // Se conserva la pregunta para reenviarla.
       setQuestion(text)
-      setFailed(true)
+      setError(
+        failure instanceof ConversationError &&
+          failure.detail === 'no_validated_documents'
+          ? NO_DOCUMENTS_ERROR
+          : GENERIC_ERROR,
+      )
     } finally {
       setPending(null)
     }
@@ -132,9 +140,9 @@ export function ConversationPage({
           Esperando respuesta…
         </p>
       )}
-      {failed && (
+      {error && (
         <p className="conversation__error" role="alert">
-          No se ha podido obtener respuesta. Inténtalo de nuevo.
+          {error}
         </p>
       )}
       {limitReached && (

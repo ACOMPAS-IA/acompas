@@ -402,4 +402,34 @@ describe('UploadPage', () => {
     expect(screen.queryByText('documento-sintetico.txt')).toBeNull()
     expect(screen.queryByText(TEXT)).toBeNull()
   })
+
+  it('ofrece abrir la conversación sin subir nada (ACO-044, P8)', () => {
+    const onOpenConversation = vi.fn()
+    const uploadText = vi.fn()
+    const uploadFile = vi.fn()
+    render(
+      <UploadPage
+        onResult={vi.fn()}
+        onOpenConversation={onOpenConversation}
+        uploadText={uploadText}
+        uploadFile={uploadFile}
+      />,
+    )
+
+    const link = screen.getByRole('button', { name: 'Conversar con mis documentos' })
+    expect(link.getAttribute('type')).toBe('button')
+    fireEvent.click(link)
+
+    expect(onOpenConversation).toHaveBeenCalledTimes(1)
+    expect(uploadText).not.toHaveBeenCalled()
+    expect(uploadFile).not.toHaveBeenCalled()
+  })
+
+  it('no muestra el enlace a la conversación si no se le pasa la acción', () => {
+    render(<UploadPage onResult={vi.fn()} uploadText={vi.fn()} uploadFile={vi.fn()} />)
+
+    expect(
+      screen.queryByRole('button', { name: 'Conversar con mis documentos' }),
+    ).toBeNull()
+  })
 })

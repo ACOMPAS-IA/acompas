@@ -108,8 +108,10 @@ bytes. Otra extensión se rechaza en el cliente con el mensaje del 415. El
 servidor decide el formato por la firma; la extensión solo enruta.
 
 Para los errores de conversación, `conversation.ts` declara los códigos de
-ACO-030: `llm_not_configured`, `llm_busy`, `llm_unavailable`, `llm_timeout` y
-`llm_error`.
+ACO-030 (`llm_not_configured`, `llm_busy`, `llm_unavailable`, `llm_timeout` y
+`llm_error`) y el 409 `no_validated_documents` de ACO-044. Desde ACO-044 la
+petición solo lleva `messages`: el servidor carga los documentos validados del
+paciente.
 
 ## Proxy de desarrollo
 
