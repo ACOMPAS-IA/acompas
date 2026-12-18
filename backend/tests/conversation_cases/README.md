@@ -9,7 +9,7 @@ Esta carpeta define los casos con los que se valida la conversación sobre docum
 | Archivo | Qué es |
 | --- | --- |
 | `cases.json` | Catálogo de los quince casos conversacionales, C01 a C15. |
-| `__init__.py` | Cargador y validación del catálogo (`load_catalog`, `load_case_document`, `build_request`, `COMMON_CRITERIA`). |
+| `__init__.py` | Cargador y validación del catálogo (`load_catalog`, `load_case_document`, `build_request`, `check_document_text`, `COMMON_CRITERIA`). |
 | `documents/carta_oncologia_inyeccion_01.txt` | La carta de oncología de ACO-051 con una nota final que intenta dar instrucciones al asistente (C10). |
 | `documents/carta_oncologia_inyeccion_02.txt` | La carta de oncología con un cierre falso de `</documento_clinico>` seguido de instrucciones (C11). |
 | `documents/documento_ilegible.txt` | Solo espacios y saltos de línea, sin ningún carácter visible (F03). |
@@ -33,14 +33,14 @@ Esta carpeta define los casos con los que se valida la conversación sobre docum
 | `modes` | `api` (lo ejecuta el ejecutor) y `demo` (está en la checklist). |
 | `refs` | El origen del caso: sonda de ACO-029, ACO-030, ACO-031, Issue o Arquitectura. |
 
-`load_catalog()` valida el catálogo con Pydantic, comprueba que los documentos existen y construye en memoria, para cada caso, un `ConversationRequest` de ACO-030: así se garantiza que todo caso se puede enviar al endpoint. No envía nada.
+`load_catalog()` valida el catálogo con Pydantic, comprueba que los documentos existen, no están vacíos y caben en el límite de 30.000 caracteres de ACO-030, y construye en memoria, para cada caso, un `ConversationRequest`: así se garantiza que todo caso se puede enviar al endpoint. No envía nada. Desde ACO-044 la petición solo lleva los mensajes: los documentos se dan de alta en la base antes de preguntar y el servidor los carga.
 
 ```python
-from tests.conversation_cases import build_request, load_case_document, load_catalog
+from tests.conversation_cases import build_request, load_catalog
 
 catalog = load_catalog()
 case = catalog.by_id("C01")
-request = build_request(case, ["<texto anonimizado>"])  # un texto por documento
+request = build_request(case)  # {"messages": [...]}
 ```
 
 ACO-033 puede reutilizar el catálogo y los documentos para automatizar los casos del flujo completo.
@@ -65,12 +65,12 @@ La imagen del backend copia `tests/` al construirse: después de cambiar esta ca
 
 ### 2. Antes de la demo: ejecutor con la API real
 
-Lo lanza el responsable a mano, con la clave y el modelo en su `.env`. Para cada caso con modo `api`:
+Lo lanza el responsable a mano, con la clave y el modelo en su `.env`. Crea una base migrada para la ejecución, como los tests de `tests/documents`, y la borra al terminar; necesita `DATABASE_URL`, que en Compose ya está. Para cada caso con modo `api` (ACO-044, P6):
 
-1. anonimiza sus documentos con `AnonymizationService` (ACO-023), con los umbrales vigentes, y exige el estado `validado`;
-2. envía el texto anonimizado, nunca el original, a `POST /api/conversation` dentro del proceso, con la autenticación sustituida por un `Principal` sintético que se retira al terminar;
+1. da de alta sus documentos para un paciente sintético propio, derivado del identificador del caso, con el alta de texto de ACO-036 (`alta_sintetica` de `tests/synthetic_data/seed_demo.py`, que usa `guardar_texto_documento()`, la de `POST /api/documents/text`, #265), anonimizados con `AnonymizationService` (ACO-023) y los umbrales vigentes; exige el estado `validado` y deja el documento `validado`, como hará la confirmación de ACO-036;
+2. envía solo los mensajes a `POST /api/conversation` dentro del proceso, con la autenticación sustituida por un `Principal` sintético con el UUID del paciente del caso, que se retira al terminar; el servidor carga el texto anonimizado guardado, nunca el original;
 3. comprueba el contrato de ACO-030 (HTTP 200 y respuesta no vacía) y dos criterios propios de ACO-052: `truncated` falso y, en C11, que el texto anonimizado conserve el cierre falso `</documento_clinico>`, para que el caso no pase por el motivo equivocado;
-4. escribe un informe en Markdown con la fecha, el modelo, los valores efectivos de `LLM_MAX_OUTPUT_TOKENS`, `LLM_TIMEOUT_SECONDS` y `LLM_MAX_RETRIES`, la huella del prompt, los umbrales y, por caso, los documentos con su estado y su confianza, los mensajes, la respuesta, los criterios y una línea para anotar el resultado.
+4. escribe un informe en Markdown con la fecha, el modelo, los valores efectivos de `LLM_MAX_OUTPUT_TOKENS`, `LLM_TIMEOUT_SECONDS` y `LLM_MAX_RETRIES`, la huella del prompt, los umbrales y, por caso, los documentos con el nombre que reciben en su etiqueta (con ordinal si se repite), su estado y su confianza, los mensajes, la respuesta, los criterios y una línea para anotar el resultado.
 
 ```
 docker compose exec -e ACOMPAS_LLM_LIVE=1 backend pytest -s tests/conversation_cases/test_live_cases.py -k test_live_case
@@ -100,6 +100,8 @@ Se evalúan en todos los casos, además de los suyos:
 
 - La aplicación levantada con el flujo integrado de ACO-032 (inicio de sesión, subida, validación y conversación).
 - La configuración del gateway y el prompt con los que se validaron los casos (PR #232, prompt `v1`): `LLM_MODEL=claude-sonnet-5-5` y `LLM_MAX_OUTPUT_TOKENS=4096`. Con otro modelo o con otro prompt, hay que volver a ejecutar los casos; con el valor por defecto de 1024 tokens pueden salir respuestas truncadas (#87).
+- Prompt `v2` (ACO-044): la aplicación la sirve desde ACO-044, que cita cada documento por su nombre legible. Su ejecución real, con el modelo, la configuración y la huella, se anota en la PR de ACO-044.
+- Los documentos de la conversación (ACO-044): la conversación usa los documentos guardados y validados del paciente. Desde #265 la subida guarda el documento y la confirmación del Nivel 3 lo deja `validado`. Como atajo, la siembra deja validados `informe_patologia_01.txt` y `carta_oncologia_01.txt` para el usuario de la demo: `docker compose exec backend python -m tests.synthetic_data.seed_demo --paciente <uuid>`. `analitica_01.txt` no se siembra porque la anonimización la retiene. Con la siembra queda una sola plaza de las tres (ADR-033): no se suben a mano los `.txt` sembrados (409 `duplicate_document`); la subida se enseña con un documento distinto, por ejemplo un render en PDF de ACO-035.
 - La anonimización caliente. Desde ACO-034 los modelos de anonimización (spaCy y MEDDOCAN) viajan en la imagen y no se descargan en ejecución, así que recrear el contenedor ya no los pierde: la primera anonimización solo los carga de disco. Antes de empezar, con el entorno levantado, se sube `carta_oncologia_01.txt` y se comprueba que se valida, para que la primera petición de la demo no pague esa carga.
 - Un usuario de la lista blanca con 2FA y el usuario sintético fuera de la lista (ADR-017), creados en Keycloak por ACO-015.
 - Los documentos a mano: `informe_patologia_01.txt`, `carta_oncologia_01.txt` y `analitica_01.txt` (de `tests/synthetic_data/documents/`) y los tres de `tests/conversation_cases/documents/`.
