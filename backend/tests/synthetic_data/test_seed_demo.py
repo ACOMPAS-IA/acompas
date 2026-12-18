@@ -30,6 +30,7 @@ from tests.synthetic_data.seed_demo import (
     SEED_DOCUMENTS,
     AltaSinteticaError,
     BaseNoLocalError,
+    ValidacionSiembraError,
     alta_sintetica,
     comprobar_base_local,
     comprobar_ficheros,
@@ -265,3 +266,58 @@ def test_main_siembra_e_informa_sin_texto(
             if len(linea.strip()) >= 20:
                 assert linea.strip() not in salida
     assert ANONYMIZED not in salida
+
+
+def test_marcar_validado_falla_si_el_documento_no_esta_pendiente(migrated: str) -> None:
+    from tests.synthetic_data import seed_demo
+
+    with pytest.raises(ValidacionSiembraError):
+        seed_demo._marcar_validado(uuid.uuid4())
+    assert issubclass(ValidacionSiembraError, RuntimeError)
+
+
+def test_main_informa_si_no_puede_validar_sin_traza(
+    migrated: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from tests.synthetic_data import seed_demo
+
+    def falla(documento_id):
+        raise ValidacionSiembraError("el documento recién creado no está pendiente")
+
+    monkeypatch.setattr(seed_demo, "_marcar_validado", falla)
+    paciente = uuid.uuid4()
+
+    codigo = main(["--paciente", str(paciente)], servicio_anonimizacion=FakeAnonymization())
+
+    assert codigo == 1
+    err = capsys.readouterr().err
+    assert "no se ha podido dejar validado" in err
+    assert "revisión del Nivel 3 (ACO-036)" in err
+    assert "recrea el entorno local y vuelve a sembrar" in err
+    assert "Traceback" not in err
+    # El alta va en otra transacción: el documento queda pendiente.
+    assert [fila["estado_anon"] for fila in documentos(migrated, paciente)] == ["pendiente"]
+
+
+def test_main_explica_el_pendiente_que_se_salta(
+    migrated: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from app.services.documents.service import guardar_texto_documento
+
+    paciente = uuid.uuid4()
+    pendiente = guardar_texto_documento(
+        texto=load_document(SEED_DOCUMENTS[0]),
+        paciente_id=paciente,
+        servicio_anonimizacion=FakeAnonymization(),
+        ip_origen=None,
+    )
+
+    assert main(["--paciente", str(paciente)], servicio_anonimizacion=FakeAnonymization()) == 0
+
+    salida = capsys.readouterr().out
+    [linea] = [l for l in salida.splitlines() if l.startswith(SEED_DOCUMENTS[0])]
+    assert "ya existía, se salta · estado pendiente" in linea
+    assert "no se valida: confírmalo en la revisión del Nivel 3 (ACO-036)" in linea
+    assert "recrea el entorno local y vuelve a sembrar" in linea
+    estados = {fila["documento_id"]: fila["estado_anon"] for fila in documentos(migrated, paciente)}
+    assert estados[pendiente] == "pendiente"
