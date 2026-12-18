@@ -53,7 +53,7 @@
 | — | 041 | Prompt v1: historial no fiable | S2 | hecho | [ACO-041](aco/ACO-041.md) | [#185](https://github.com/ACOMPAS-IA/acompas/issues/185) |
 | — | 042 | — | S3 | traspasado | — | — |
 | — | 043 | Guardado del documento anonimizado | S2 | en curso | [ACO-043](aco/ACO-043.md) | [#256](https://github.com/ACOMPAS-IA/acompas/issues/256) |
-| — | 044 | — | S2 | pendiente | — | — |
+| — | 044 | Cita del documento en la respuesta | S2 | en curso | [ACO-044](aco/ACO-044.md) | [#261](https://github.com/ACOMPAS-IA/acompas/issues/261) |
 | — | 045 | — | S3 | traspasado | — | — |
 | — | 046 | — | S2 | pendiente | — | [#156](https://github.com/ACOMPAS-IA/acompas/issues/156) |
 | — | 047 | Fixture `authenticated_user` en `conftest.py` | S2 | hecho | [ACO-047](aco/ACO-047.md) | [#110](https://github.com/ACOMPAS-IA/acompas/issues/110) |
@@ -78,7 +78,6 @@
 ## Entradas sin ficha
 
 - **ACO-042:** La ficha no existe todavía: la matriz la nombra y su ADR es ADR-028.
-- **ACO-044:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).
 - **ACO-045:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
 - **ACO-046:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).
 - **ACO-054:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
