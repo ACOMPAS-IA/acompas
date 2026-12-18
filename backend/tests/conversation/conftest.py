@@ -18,6 +18,8 @@ LLM_ENV_VARS = (
 
 # Textos breves e inventados, con etiquetas de anonimización (ficha ACO-030, sección 9).
 DOCUMENT_TEXT = "Informe inventado de [PACIENTE]. Firma [SANITARIO_1]. Marcador tumoral en rango."
+# Nombre legible de ACO-044 (P3), inventado.
+DOCUMENT_NAME = "Documento · 17 dic 2026"
 QUESTION = "¿Qué quiere decir que el marcador está en rango?"
 ANSWER = "Respuesta inventada del proveedor simulado."
 
@@ -41,6 +43,18 @@ class FakeProvider:
         if self.error is not None:
             raise self.error
         return self.response
+
+
+class FakeLoader:
+    """Cargador de documentos sin base de datos: registra a quién se le pide."""
+
+    def __init__(self, documents=((DOCUMENT_NAME, DOCUMENT_TEXT),)):
+        self.documents = list(documents)
+        self.calls = []
+
+    def __call__(self, paciente_id):
+        self.calls.append(paciente_id)
+        return list(self.documents)
 
 
 @pytest.fixture

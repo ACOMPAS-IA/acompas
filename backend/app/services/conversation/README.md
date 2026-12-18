@@ -1,33 +1,35 @@
 # Conversación sobre documento
 
-Flujo conversacional mínimo de ACOMPAS (ACO-030): recibe los documentos anonimizados y la conversación, construye los mensajes con el system prompt de ACO-029 y llama a Claude a través del LLM gateway de ACO-027 (ADR-006). El contrato completo está en la ficha `docs/aco/ACO-030.md`, secciones 7 y 8.
+Flujo conversacional mínimo de ACOMPAS (ACO-030): recibe la conversación, carga los documentos validados del paciente, construye los mensajes con el system prompt de ACO-029 y llama a Claude a través del LLM gateway de ACO-027 (ADR-006). El contrato está en las fichas `docs/aco/ACO-030.md` (secciones 7 y 8) y `docs/aco/ACO-044.md` (sección 8), que cambia la petición.
 
 El endpoint `POST /api/conversation` vive en `backend/app/api/conversation.py`.
+
+## Documentos del turno (ACO-044)
+
+El cliente no envía documentos. En cada turno el endpoint carga, con `get_document_loader` (por defecto `cargar_documentos_validados` de `app.services.documents`), los documentos `validado` del paciente del token, como máximo tres y en orden de `creado_en`. Un documento `pendiente` o de otro paciente no llega nunca al modelo. Sin documentos validados, el endpoint responde 409 `no_validated_documents` sin llamar al gateway.
 
 ## Uso
 
 ```python
-from app.services.conversation import ChatMessage, ConversationRequest, ConversationService, DocumentInput
+from app.services.conversation import ChatMessage, ConversationRequest, ConversationService, LoadedDocument
 from app.services.llm_gateway import LLMGateway
 
 response = ConversationService(LLMGateway()).answer(
-    ConversationRequest(
-        documents=[DocumentInput(text="...")],
-        messages=[ChatMessage(role="user", content="...")],
-    )
+    ConversationRequest(messages=[ChatMessage(role="user", content="...")]),
+    [LoadedDocument(name="Documento · 17 dic 2026", text="...")],
 )
 response.answer, response.truncated
 ```
 
-`answer()` lanza `LLMGatewayError` sin cambiarlo. Una respuesta vacía del modelo se trata como `provider_error`.
+`answer()` lanza `LLMGatewayError` sin cambiarlo. Una respuesta vacía del modelo se trata como `provider_error`. Sin documentos lanza `NoValidatedDocumentsError`, y con más de tres o uno de más de 30.000 caracteres, `DocumentLimitError`; en los dos casos, sin llamar al gateway.
 
 ## Sin estado
 
-El backend no guarda nada de la conversación. En cada petición el cliente envía los documentos y la conversación completa hasta la nueva pregunta. Ni el servicio ni el endpoint registran el contenido de documentos, preguntas o respuestas (R-04): el registro de metadatos de cada llamada lo hace el gateway.
+El backend no guarda nada de la conversación. En cada petición el cliente envía la conversación completa hasta la nueva pregunta, y el servidor carga los documentos. Ni el servicio ni el endpoint registran el contenido de documentos, preguntas o respuestas (R-04): el registro de metadatos de cada llamada lo hace el gateway.
 
 ## Límites
 
-Constantes de `models.py`. Una petición fuera de ellos se rechaza al validarla, sin llamar al gateway (en HTTP, con 422).
+Constantes de `models.py`. Una petición fuera de ellos se rechaza al validarla, sin llamar al gateway (en HTTP, con 422), también si lleva el campo `documents`. Los límites de documentos se aplican a lo cargado: si se superan, el turno responde 500 sin llamar al gateway (ACO-044 §8.1).
 
 | Constante | Valor |
 | --- | --- |
@@ -40,7 +42,7 @@ Constantes de `models.py`. Una petición fuera de ellos se rechaza al validarla,
 ## Mensajes al gateway
 
 - `system` es `load_system_prompt().text`.
-- El primer mensaje `user` contiene cada documento entre `<documento_clinico>` y `</documento_clinico>`, separados por una línea en blanco, y después la primera pregunta.
+- El primer mensaje `user` contiene cada documento entre `<documento_clinico nombre="…">` y `</documento_clinico>`, separados por una línea en blanco, y después la primera pregunta. El nombre es el legible de `DOCUMENTO.nombre`, escapado con `html.escape(nombre, quote=True)`; si dos documentos del turno se llaman igual, se les añade « (1)», « (2)»… por orden (ACO-044, P4). El ordinal no se guarda.
 - El resto de mensajes pasa en el mismo orden.
 - `max_output_tokens` no se envía: se usa el de la configuración del gateway.
 
@@ -75,9 +77,11 @@ Si el modelo devuelve más de `MAX_ANSWER_CHARS` (8.000) caracteres, `answer()` 
 | `timeout` | 504 | `llm_timeout` |
 | `invalid_request`, `provider_error` | 502 | `llm_error` |
 | (respuesta vacía del modelo) | 502 | `llm_error` |
+| (sin documentos validados) | 409 | `no_validated_documents` |
+| (documento cargado fuera de los límites) | 500 | — |
 
 El cuerpo es `{"detail": "<código>"}`, sin el mensaje del gateway, el código HTTP del proveedor ni el identificador de petición.
 
 ## Tests
 
-`get_llm_gateway` es una dependencia de FastAPI: los tests la sustituyen con `app.dependency_overrides` por `LLMGateway(provider=...)` con un proveedor simulado, sin red ni clave. `tests/conversation/test_live.py` hace una llamada real y se omite salvo con `ACOMPAS_LLM_LIVE=1`, `ANTHROPIC_API_KEY` y `LLM_MODEL`.
+`get_llm_gateway` y `get_document_loader` son dependencias de FastAPI: los tests las sustituyen con `app.dependency_overrides` por `LLMGateway(provider=...)` con un proveedor simulado, sin red ni clave, y por un cargador sin base de datos. `tests/conversation/test_live.py` hace una llamada real y se omite salvo con `ACOMPAS_LLM_LIVE=1`, `ANTHROPIC_API_KEY` y `LLM_MODEL`.

@@ -10,11 +10,15 @@ API_DIR = APP_DIR / "api"
 PUBLIC_API = {
     "ConversationService",
     "ConversationRequest",
-    "DocumentInput",
+    "LoadedDocument",
     "ChatMessage",
     "ConversationResponse",
+    "DocumentLimitError",
+    "NoValidatedDocumentsError",
     "build_llm_request",
+    "document_open_tag",
     "neutralize_delimiters",
+    "turn_labels",
 }
 
 

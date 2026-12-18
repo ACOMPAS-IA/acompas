@@ -1,10 +1,14 @@
-"""Contrato de la API de conversación (ACO-030, sección 8)."""
+"""Contrato de la API de conversación (ACO-030, sección 8; ACO-044, P2).
+
+Desde ACO-044 la petición solo lleva los mensajes: los documentos los carga el
+servidor de `DOCUMENTO` y llegan al servicio como `LoadedDocument`.
+"""
 
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-# Límites de la petición (ficha ACO-030, P7).
+# Límites de ACO-030 (P7). Los de documentos se aplican a lo cargado (ACO-044).
 MAX_DOCUMENTS = 3
 MAX_DOCUMENT_CHARS = 30_000
 MAX_MESSAGES = 21
@@ -18,15 +22,17 @@ def _require_text(value: str) -> str:
     return value
 
 
-class DocumentInput(BaseModel):
+class LoadedDocument(BaseModel):
+    """Documento validado que el servidor carga para el turno (ACO-044 §8.2).
+
+    No es parte de la petición: el cliente ya no envía documentos. Los límites
+    se comprueban en el servicio, que falla sin llamar al gateway.
+    """
+
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    text: str = Field(max_length=MAX_DOCUMENT_CHARS)
-
-    @field_validator("text")
-    @classmethod
-    def check_text(cls, value: str) -> str:
-        return _require_text(value)
+    name: str
+    text: str
 
 
 class ChatMessage(BaseModel):
@@ -51,7 +57,6 @@ class ChatMessage(BaseModel):
 class ConversationRequest(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    documents: list[DocumentInput] = Field(min_length=1, max_length=MAX_DOCUMENTS)
     messages: list[ChatMessage] = Field(min_length=1, max_length=MAX_MESSAGES)
 
     @model_validator(mode="after")

@@ -6,7 +6,10 @@ Uso desde otro test:
 
 Todo el contenido es sintético. El cargador valida el catálogo con Pydantic y
 comprueba que cada caso se puede enviar a POST /api/conversation (ACO-030): no
-envía nada, solo construye la petición en memoria.
+envía nada, solo construye la petición en memoria. Desde ACO-044 la petición
+solo lleva los mensajes y los documentos se dan de alta en la base antes de
+preguntar; el cargador comprueba que cada documento cabe en el límite de
+ACO-030.
 """
 
 import json
@@ -16,7 +19,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.services.conversation import ChatMessage, ConversationRequest, DocumentInput
+from app.services.conversation import ChatMessage, ConversationRequest
+from app.services.conversation.models import MAX_DOCUMENT_CHARS
 from tests.synthetic_data import DOCUMENTS_DIR as SYNTHETIC_DOCUMENTS_DIR
 from tests.synthetic_data import load_document
 
@@ -133,18 +137,16 @@ def document_names() -> set[str]:
     }
 
 
-def build_request(case: Case, texts: list[str]) -> ConversationRequest:
-    """Construye la petición de ACO-030 con los textos dados, en el orden del caso.
+def build_request(case: Case) -> ConversationRequest:
+    """Construye la petición del caso: solo los mensajes (ACO-044, P2)."""
+    return ConversationRequest(messages=list(case.messages))
 
-    El ejecutor le pasa el texto anonimizado; el cargador, el sintético, solo
-    para validar el contrato.
-    """
-    if len(texts) != len(case.documents):
-        raise ValueError("one text per document is required")
-    return ConversationRequest(
-        documents=[DocumentInput(text=text) for text in texts],
-        messages=list(case.messages),
-    )
+
+def check_document_text(name: str, text: str) -> str:
+    """Un documento de caso no puede estar vacío ni pasar del límite de ACO-030."""
+    if not text.strip() or len(text) > MAX_DOCUMENT_CHARS:
+        raise ValueError(f"document {name!r} is empty or over {MAX_DOCUMENT_CHARS} characters")
+    return text
 
 
 def load_catalog(path: Path = CATALOG_PATH) -> Catalog:
@@ -155,5 +157,7 @@ def load_catalog(path: Path = CATALOG_PATH) -> Catalog:
     """
     catalog = Catalog.model_validate(json.loads(path.read_text(encoding="utf-8")))
     for case in catalog.cases:
-        build_request(case, [load_case_document(name) for name in case.documents])
+        for name in case.documents:
+            check_document_text(name, load_case_document(name))
+        build_request(case)
     return catalog

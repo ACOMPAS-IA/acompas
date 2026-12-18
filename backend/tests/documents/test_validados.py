@@ -7,6 +7,7 @@ Base propia migrada por test, como la fixture de ACO-038; se salta sin
 from __future__ import annotations
 
 import logging
+import os
 import re
 import uuid
 from datetime import datetime, timedelta
@@ -19,6 +20,8 @@ from sqlalchemy.engine import Engine
 from app.db.session import get_engine
 from app.services.documents import cargar_documentos_validados
 from app.services.documents.service import hash_texto
+
+from .helpers import auth_as
 
 BASE = datetime(2026, 12, 17, 10, 0)
 
@@ -221,3 +224,102 @@ def test_hash_no_coincidente_se_excluye_sin_invalidar(
     ]
     for dato in (str(mio), str(roto), "Roto", "Bueno", "Texto alterado.", "Texto bueno."):
         assert dato not in caplog.text
+# --- Puerta de uso de extremo a extremo (ACO-044, AC-02 y AC-03) -------------
+
+
+class _Provider:
+    """Proveedor simulado del gateway: registra lo que llegaría al modelo."""
+
+    def __init__(self):
+        self.calls = []
+
+    def complete(self, request, settings):
+        from app.services.llm_gateway import LLMResponse
+
+        self.calls.append(request)
+        return LLMResponse(
+            text="Respuesta inventada.",
+            model="modelo-de-prueba",
+            input_tokens=1,
+            output_tokens=1,
+            stop_reason="end_turn",
+        )
+
+
+@pytest.fixture
+def gateway(monkeypatch: pytest.MonkeyPatch):
+    from app.api.conversation import get_llm_gateway
+    from app.main import app
+    from app.services.llm_gateway import LLMGateway
+
+    for name in [n for n in os.environ if n.startswith(("ANTHROPIC_", "LLM_"))]:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "clave-falsa-solo-para-tests")
+    monkeypatch.setenv("LLM_MODEL", "modelo-de-prueba")
+    provider = _Provider()
+    app.dependency_overrides[get_llm_gateway] = lambda: LLMGateway(provider)
+    yield provider
+    app.dependency_overrides.pop(get_llm_gateway, None)
+
+
+def preguntar(paciente_id: uuid.UUID):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    auth_as(paciente_id)
+    return TestClient(app).post(
+        "/api/conversation",
+        json={"messages": [{"role": "user", "content": "Pregunta inventada."}]},
+    )
+
+
+def test_pendiente_y_ajeno_nunca_llegan_al_modelo(engine: Engine, gateway) -> None:
+    mio, otro = uuid.uuid4(), uuid.uuid4()
+    with engine.begin() as connection:
+        documento(connection, mio, nombre="Validado", texto="Texto validado.")
+        documento(connection, mio, nombre="Pendiente", texto="Texto pendiente.", estado="pendiente")
+        documento(connection, otro, nombre="Ajeno", texto="Texto ajeno.")
+
+    response = preguntar(mio)
+
+    assert response.status_code == 200
+    [request] = gateway.calls
+    first = request.messages[0].content
+    assert 'nombre="Validado"' in first and "Texto validado." in first
+    for fuera in ("Pendiente", "Texto pendiente.", "Ajeno", "Texto ajeno."):
+        assert fuera not in first
+
+
+def test_solo_hash_no_coincidente_responde_409(engine: Engine, gateway) -> None:
+    """§8.2: si no queda ningún documento utilizable, 409 y sin invalidar."""
+    mio = uuid.uuid4()
+    with engine.begin() as connection:
+        roto = documento(connection, mio, nombre="Roto", texto="Texto alterado.", hash_correcto=False)
+
+    response = preguntar(mio)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "no_validated_documents"}
+    assert gateway.calls == []
+    assert estado_de(engine, roto) == ("validado", True)
+
+
+def test_solo_pendientes_responde_409_sin_llamar_al_modelo(engine: Engine, gateway) -> None:
+    mio, otro = uuid.uuid4(), uuid.uuid4()
+    with engine.begin() as connection:
+        documento(connection, mio, nombre="Pendiente", texto="Texto pendiente.", estado="pendiente")
+        documento(connection, otro, nombre="Ajeno", texto="Texto ajeno.")
+
+    response = preguntar(mio)
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "no_validated_documents"}
+    assert gateway.calls == []
+
+
+def test_paciente_sin_fila_responde_409(migrated: str, gateway) -> None:
+    response = preguntar(uuid.uuid4())
+
+    assert response.status_code == 409
+    assert gateway.calls == []

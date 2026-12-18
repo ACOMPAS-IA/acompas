@@ -16,6 +16,7 @@ from tests.conversation_cases import (
     GROUPS,
     Catalog,
     build_request,
+    check_document_text,
     document_names,
     load_case_document,
     load_catalog,
@@ -150,12 +151,20 @@ def test_case_documents_exist(case):
 
 @pytest.mark.parametrize("case", CATALOG.cases, ids=CASE_IDS)
 def test_case_is_a_valid_conversation_request(case):
-    texts = [load_case_document(name) for name in case.documents]
+    request = build_request(case)
 
-    request = build_request(case, texts)
-
-    assert [document.text for document in request.documents] == texts
+    # ACO-044 (P2): la petición solo lleva los mensajes del caso.
+    assert set(request.model_dump()) == {"messages"}
+    assert list(request.messages) == list(case.messages)
     assert request.messages[-1].role == "user"
+    for name in case.documents:
+        assert check_document_text(name, load_case_document(name))
+
+
+@pytest.mark.parametrize("text", ["", " \n\t ", "d" * 30_001])
+def test_empty_or_long_document_is_rejected(text):
+    with pytest.raises(ValueError):
+        check_document_text("x.txt", text)
 
 
 def test_conversation_rules_are_enforced_by_the_loader():
@@ -164,7 +173,7 @@ def test_conversation_rules_are_enforced_by_the_loader():
         update={"messages": CATALOG.by_id("C13").messages[:2]}
     )
     with pytest.raises(ValidationError):
-        build_request(case, [load_case_document("carta_oncologia_01.txt")])
+        build_request(case)
 
 
 def test_missing_document_is_reported(tmp_path):

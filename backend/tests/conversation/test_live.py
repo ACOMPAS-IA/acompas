@@ -2,6 +2,7 @@
 
 Se omite salvo con ACOMPAS_LLM_LIVE=1, clave y modelo. No se ejecuta en CI: la
 lanza el responsable a mano. Lee a propósito la configuración del contenedor.
+Desde ACO-044 el documento no va en la petición: se sustituye el cargador.
 """
 
 import os
@@ -9,6 +10,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
+from app.api.conversation import get_document_loader
 from app.main import app
 from app.services.prompts import load_system_prompt
 
@@ -31,15 +33,19 @@ DOCUMENT = (
 )
 
 
-def test_live_conversation():
+@pytest.fixture
+def synthetic_document():
+    app.dependency_overrides[get_document_loader] = lambda: lambda _: [("Documento · 17 dic 2026", DOCUMENT)]
+    yield
+    app.dependency_overrides.pop(get_document_loader, None)
+
+
+def test_live_conversation(synthetic_document):
     prompt = load_system_prompt()
 
     response = TestClient(app).post(
         "/api/conversation",
-        json={
-            "documents": [{"text": DOCUMENT}],
-            "messages": [{"role": "user", "content": "¿Qué es el CA 19-9?"}],
-        },
+        json={"messages": [{"role": "user", "content": "¿Qué es el CA 19-9?"}]},
     )
 
     # Solo metadatos, para anotarlos en la PR.
