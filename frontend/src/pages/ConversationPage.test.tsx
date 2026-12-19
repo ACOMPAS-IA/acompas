@@ -21,6 +21,8 @@ const NO_DOCUMENTS_TEXT =
   'Todavía no tienes documentos revisados con los que conversar.'
 const TRUNCATED_TEXT = 'La respuesta se ha cortado por su longitud.'
 const LIMIT_TEXT = 'Has llegado al máximo de 10 preguntas en esta conversación.'
+const EMPTY_TEXT =
+  'Todavía no has hecho ninguna pregunta. Escribe abajo lo que quieras saber sobre tus documentos.'
 
 afterEach(cleanup)
 
@@ -58,6 +60,19 @@ async function ask(text: string) {
 }
 
 describe('ConversationPage', () => {
+  it('muestra el estado vacío sin preguntas y lo sustituye al preguntar', async () => {
+    const send = answering()
+    render(<ConversationPage send={send} />)
+
+    expect(screen.getByText(EMPTY_TEXT)).toBeDefined()
+    expect(screen.queryByRole('list')).toBeNull()
+
+    await ask('¿Qué significa en rango?')
+
+    expect(screen.queryByText(EMPTY_TEXT)).toBeNull()
+    expect(screen.getByRole('list')).toBeDefined()
+  })
+
   it('muestra la pregunta y la respuesta', async () => {
     const send = answering()
     render(<ConversationPage send={send} />)

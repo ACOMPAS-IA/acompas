@@ -347,6 +347,44 @@ def cargar_documentos_validados(paciente_id: uuid.UUID) -> list[tuple[str, str]]
     return [(fila.nombre, fila.texto_anonimizado) for fila in utilizables]
 
 
+def _iso_utc(valor: datetime) -> str:
+    """Fecha UTC en ISO 8601 sin sufijo de zona (ACO-046 §8.2)."""
+    if valor.tzinfo is not None:
+        valor = valor.astimezone(UTC).replace(tzinfo=None)
+    return valor.isoformat(timespec="seconds")
+
+
+def listar_documentos(paciente_id: uuid.UUID) -> list[dict]:
+    """Metadatos de los documentos del paciente, en orden de `creado_en`.
+
+    Solo las filas del paciente y solo los campos del listado (ACO-046 §8.2):
+    sin texto, etiquetas, hashes ni nombre de fichero. El orden desempata por
+    `documento_id` como la carga de la conversación (ACO-044 §8.2).
+    """
+    with session_scope() as session:
+        filas = session.execute(
+            select(
+                Documento.documento_id,
+                Documento.nombre,
+                Documento.estado_anon,
+                Documento.posiciones_validas,
+                Documento.creado_en,
+            )
+            .where(Documento.paciente_id == paciente_id)
+            .order_by(Documento.creado_en, Documento.documento_id)
+        ).all()
+    return [
+        {
+            "documento_id": fila.documento_id,
+            "nombre": fila.nombre,
+            "estado_anon": fila.estado_anon,
+            "posiciones_validas": fila.posiciones_validas,
+            "creado_en": _iso_utc(fila.creado_en),
+        }
+        for fila in filas
+    ]
+
+
 def _etiqueta_visible(
     etiqueta_catalogo: str,
     tipo_entidad: str,

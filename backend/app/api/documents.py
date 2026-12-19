@@ -1,11 +1,12 @@
-"""Endpoints HTTP de documentos anonimizados (ACO-043).
+"""Endpoints HTTP de documentos anonimizados (ACO-043 y ACO-046).
 
 `POST /api/documents` recibe un fichero, reutiliza la extracción de ACO-035 y
 la anonimización de ACO-024, guarda el documento validado y responde 201 con
 su UUID; un documento retenido o ilegible responde 200 con el mismo resultado
-de anonimización y no se guarda. `GET /api/documents/{documento_id}` devuelve
-al dueño el texto canónico y sus etiquetas. Ninguna respuesta incluye el
-nombre del fichero, el texto original ni valores detectados.
+de anonimización y no se guarda. `GET /api/documents` lista los metadatos de
+los documentos del paciente (ACO-046 §8.2). `GET /api/documents/{documento_id}`
+devuelve al dueño el texto canónico y sus etiquetas. Ninguna respuesta incluye
+el nombre del fichero, el texto original ni valores detectados.
 """
 
 from __future__ import annotations
@@ -43,7 +44,10 @@ from app.services.documents.marking import (
     marcar_documento,
     validar_documento,
 )
-from app.services.documents.service import guardar_texto_documento
+from app.services.documents.service import (
+    guardar_texto_documento,
+    listar_documentos,
+)
 from app.services.extraction import (
     DocumentExtractor,
     ExtractionConfigurationError,
@@ -76,6 +80,18 @@ class DocumentoResponse(BaseModel):
     posiciones_validas: bool
     texto: str
     etiquetas: list[EtiquetaDocumento]
+
+
+class DocumentoListado(BaseModel):
+    documento_id: uuid.UUID
+    nombre: str
+    estado_anon: str
+    posiciones_validas: bool
+    creado_en: str
+
+
+class DocumentosListado(BaseModel):
+    documentos: list[DocumentoListado]
 
 
 class MarcaRequest(BaseModel):
@@ -224,6 +240,21 @@ def upload_text_document(
         return outcome
     return JSONResponse(
         status_code=201, content={"documento_id": str(outcome)}
+    )
+
+
+@router.get("/documents", response_model=DocumentosListado)
+def list_documents(
+    principal: Annotated[Principal, Depends(get_current_user)],
+) -> DocumentosListado:
+    """Lista los documentos del paciente (ACO-046 §8.2)."""
+    try:
+        documentos = listar_documentos(principal.user_id)
+    except Exception as error:
+        logger.error("Document list failed: %s", type(error).__name__)
+        raise RuntimeError(INTERNAL_ERROR) from None
+    return DocumentosListado(
+        documentos=[DocumentoListado(**documento) for documento in documentos]
     )
 
 

@@ -39,9 +39,13 @@ const ERROR_MESSAGES: Record<string, string> = {
   file_too_large: FILE_LIMIT_ERROR,
   unsupported_format: SERVER_FORMAT_ERROR,
   extraction_not_configured:
-    'El servicio de extracción no está disponible. Avisa al equipo.',
+    'El servicio no está disponible ahora. Inténtalo de nuevo en unos minutos.',
   anonymization_not_configured:
-    'El servicio de anonimización no está disponible. Avisa al equipo.',
+    'El servicio no está disponible ahora. Inténtalo de nuevo en unos minutos.',
+  duplicate_document:
+    'Ya has subido este documento. No lo hemos vuelto a procesar; el que tenías sigue disponible.',
+  limit_exceeded:
+    'Ya tienes 3 de 3 documentos. Para liberar una plaza, pide el borrado por el canal de ACANPAN.',
   forbidden: 'No tienes permiso para subir documentos.',
   auth_unavailable:
     'El servicio de autenticación no está disponible. Inténtalo de nuevo.',
@@ -50,9 +54,6 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 type UploadPageProps = {
   onResult: (outcome: AltaDocumento) => void
-  // Abre la conversación con los documentos validados del paciente, sin subir
-  // nada (ACO-044, P8). ACO-046 lo sustituye por la portada.
-  onOpenConversation?: () => void
   uploadText?: (text: string) => Promise<AltaDocumento>
   uploadFile?: (file: File) => Promise<AltaDocumento>
 }
@@ -75,7 +76,6 @@ function isFileExtension(extension: string): extension is '.pdf' | '.jpg' | '.jp
 // la navegación y el pie del disclaimer.
 export function UploadPage({
   onResult,
-  onOpenConversation,
   uploadText = uploadTextDocument,
   uploadFile = uploadDocumentRequest,
 }: UploadPageProps) {
@@ -198,7 +198,7 @@ export function UploadPage({
     ? 'Procesando…'
     : canRetry
       ? 'Reintentar'
-      : 'Subir y anonimizar'
+      : 'Subir mi documento'
 
   return (
     <section className="upload" aria-labelledby={`${fileId}-title`}>
@@ -245,21 +245,6 @@ export function UploadPage({
       {error && (
         <p className="upload__error" role="alert">
           {error}
-        </p>
-      )}
-
-      {onOpenConversation && (
-        <p className="upload__conversation">
-          <button
-            type="button"
-            className="upload__link"
-            // Durante la subida no: al terminar, la promesa llevaría la
-            // pantalla al resultado aunque ya se hubiera abierto la conversación.
-            disabled={busy}
-            onClick={onOpenConversation}
-          >
-            Conversar con mis documentos
-          </button>
         </p>
       )}
     </section>

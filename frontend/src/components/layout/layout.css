@@ -93,12 +93,12 @@ button {
 }
 
 .app-shell__nav-item:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #0F6E56;
   outline-offset: 2px;
 }
 
 .app-shell__nav-item[aria-current='page'] {
-  background-color: #0f766e;
+  background-color: #0F6E56;
   color: #ffffff;
 }
 

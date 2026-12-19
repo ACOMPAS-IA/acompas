@@ -19,6 +19,9 @@ const GENERIC_ERROR = 'No se ha podido obtener respuesta. Inténtalo de nuevo.'
 // 409 de ACO-044 (sección 8.7): el paciente no tiene documentos validados.
 const NO_DOCUMENTS_ERROR =
   'Todavía no tienes documentos revisados con los que conversar.'
+// Estado vacío de ACO-046 §8.1.
+const EMPTY_CONVERSATION =
+  'Todavía no has hecho ninguna pregunta. Escribe abajo lo que quieras saber sobre tus documentos.'
 
 type Entry = {
   role: ConversationRole
@@ -126,13 +129,15 @@ export function ConversationPage({
         Conversación
       </h2>
 
-      {(entries.length > 0 || waiting) && (
+      {entries.length > 0 || waiting ? (
         <ol className="conversation__messages">
           {entries.map((entry, index) => (
             <Bubble key={index} entry={entry} />
           ))}
           {waiting && <Bubble entry={{ role: 'user', content: pending }} />}
         </ol>
+      ) : (
+        <p className="conversation__empty">{EMPTY_CONVERSATION}</p>
       )}
 
       {waiting && (

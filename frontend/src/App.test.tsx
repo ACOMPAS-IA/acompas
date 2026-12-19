@@ -11,6 +11,7 @@ const { authServiceMock } = vi.hoisted(() => ({
     getAccessToken: vi.fn(),
     getUser: vi.fn(),
     logout: vi.fn(),
+    clearSession: vi.fn(),
   },
 }))
 
@@ -43,7 +44,7 @@ function makeUser(email = 'persona@example.test'): User {
 beforeEach(() => {
   authServiceMock.login.mockResolvedValue(undefined)
   authServiceMock.handleCallback.mockResolvedValue(null)
-  authServiceMock.getAccessToken.mockResolvedValue(null)
+  authServiceMock.getAccessToken.mockResolvedValue('token-sintetico')
   authServiceMock.getUser.mockResolvedValue(null)
   authServiceMock.logout.mockResolvedValue(undefined)
 })
@@ -79,7 +80,10 @@ describe('App', () => {
         .getAttribute('aria-current'),
     ).toBe('page')
     expect(
-      screen.getByRole('heading', { name: 'Subir documento' }),
+      screen.getByRole('heading', { name: 'Tus documentos, más claros' }),
+    ).toBeDefined()
+    expect(
+      screen.getByRole('button', { name: 'Subir un documento' }),
     ).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
     expect(screen.getByRole('main')).toBeDefined()
