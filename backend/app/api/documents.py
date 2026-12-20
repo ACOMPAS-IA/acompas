@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
@@ -85,7 +85,7 @@ class DocumentoResponse(BaseModel):
 class DocumentoListado(BaseModel):
     documento_id: uuid.UUID
     nombre: str
-    estado_anon: str
+    estado_anon: Literal["pendiente", "validado"]
     posiciones_validas: bool
     creado_en: str
 

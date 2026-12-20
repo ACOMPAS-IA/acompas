@@ -72,9 +72,10 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
       return
     }
     if (id === 'document') {
-      // El resultado validado se conserva hasta que una nueva subida lo
+      // La portada es la casa de la sección «Documento» (ACO-046). El
+      // resultado validado se conserva hasta que una nueva subida lo
       // sustituya; la conversación se desmonta y pierde su hilo.
-      setScreen('upload')
+      setScreen('portada')
     }
   }
 

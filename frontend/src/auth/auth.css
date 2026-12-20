@@ -49,7 +49,7 @@
 }
 
 .login__button:hover:not(:disabled) {
-  background-color: #115e59;
+  background-color: #0B5342;
 }
 
 .login__button:disabled {

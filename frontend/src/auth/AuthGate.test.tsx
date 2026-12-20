@@ -426,10 +426,11 @@ describe('AuthGate — flujo E2E', () => {
     })
     expect(await screen.findByText('Respuesta inventada.')).toBeDefined()
 
-    // Volver a «Documento» desmonta la conversación y pierde su hilo.
+    // Volver a «Documento» lleva a la portada, desmonta la conversación y
+    // pierde su hilo.
     fireEvent.click(screen.getByRole('button', { name: 'Documento' }))
     expect(
-      screen.getByRole('heading', { name: 'Subir documento' }),
+      screen.getByRole('heading', { name: 'Tus documentos, más claros' }),
     ).toBeDefined()
     expect(
       screen.getByRole('button', { name: 'Conversación' }),
@@ -606,10 +607,10 @@ describe('AuthGate — flujo E2E', () => {
       'Todavía no tienes documentos revisados con los que conversar.',
     )
 
-    // Al volver a la subida sin resultado validado, la entrada desaparece.
+    // Al volver a la portada sin resultado validado, la entrada desaparece.
     fireEvent.click(screen.getByRole('button', { name: 'Documento' }))
     expect(
-      screen.getByRole('heading', { name: 'Subir documento' }),
+      screen.getByRole('heading', { name: 'Tus documentos, más claros' }),
     ).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
   })
