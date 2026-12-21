@@ -40,7 +40,7 @@ const TOO_LONG_TEXT =
   'El documento es demasiado largo una vez anonimizado y no se puede usar en la conversación. Prueba con un documento más corto.'
 
 const INVALID_DOCUMENT_TEXT =
-  'El documento no se puede revisar porque su contenido ya no es válido. Vuelve a subir el documento.'
+  'El documento no se puede revisar porque su contenido ya no es válido. Para borrarlo, pide el borrado por el canal de ACANPAN.'
 
 const LOAD_ERROR_TEXT =
   'No se ha podido cargar el documento. Inténtalo de nuevo.'

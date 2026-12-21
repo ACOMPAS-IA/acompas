@@ -323,7 +323,7 @@ const DOC_TEXT = 'Paciente: [PACIENTE]. Teléfono: 600111222.'
 const TEL = '600111222'
 const MARCA = '[MARCA_USUARIO]'
 const DOC_INVALID_TEXT =
-  'El documento no se puede revisar porque su contenido ya no es válido. Vuelve a subir el documento.'
+  'El documento no se puede revisar porque su contenido ya no es válido. Para borrarlo, pide el borrado por el canal de ACANPAN.'
 
 function documento(
   overrides: Partial<DocumentoResponse> = {},

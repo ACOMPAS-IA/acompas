@@ -55,7 +55,7 @@
 | — | 043 | Guardado del documento anonimizado | S2 | hecho | [ACO-043](aco/ACO-043.md) | [#256](https://github.com/ACOMPAS-IA/acompas/issues/256) |
 | — | 044 | Cita del documento en la respuesta | S2 | hecho | [ACO-044](aco/ACO-044.md) | [#261](https://github.com/ACOMPAS-IA/acompas/issues/261) |
 | — | 045 | — | S3 | traspasado | — | — |
-| — | 046 | — | S2 | pendiente | — | [#156](https://github.com/ACOMPAS-IA/acompas/issues/156) |
+| — | 046 | Interfaz del paciente: portada, textos y estados | S2 | en curso | [ACO-046](aco/ACO-046.md) | [#270](https://github.com/ACOMPAS-IA/acompas/issues/270) |
 | — | 047 | Fixture `authenticated_user` en `conftest.py` | S2 | hecho | [ACO-047](aco/ACO-047.md) | [#110](https://github.com/ACOMPAS-IA/acompas/issues/110) |
 | — | 051 | Datos sintéticos para demo | S1 | hecho | [ACO-051](aco/ACO-051.md) | [#8](https://github.com/ACOMPAS-IA/acompas/issues/8) |
 | — | 052 | Casos de prueba | S1 | hecho | [ACO-052](aco/ACO-052.md) | [#39](https://github.com/ACOMPAS-IA/acompas/issues/39) |
@@ -79,7 +79,6 @@
 
 - **ACO-042:** La ficha no existe todavía: la matriz la nombra y su ADR es ADR-028.
 - **ACO-045:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
-- **ACO-046:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).
 - **ACO-054:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
 - **ACO-055:** La ficha no existe todavía: traspasada al Sprint 3 (#254).
 - **ACO-056:** La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254).

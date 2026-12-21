@@ -26,6 +26,11 @@ const TEXT_UPLOAD_ALLOWED_DETAILS = [
   'document_failed',
 ] as const
 
+const LIST_ALLOWED_DETAILS = [
+  'invalid_request',
+  'document_failed',
+] as const
+
 const READ_ALLOWED_DETAILS = [
   'invalid_request',
   'document_not_found',
@@ -67,6 +72,15 @@ export type DocumentoResponse = {
   posiciones_validas: boolean
   texto: string
   etiquetas: DocumentoEtiqueta[]
+}
+
+export type DocumentoListado = {
+  documento_id: string
+  nombre: string
+  estado_anon: DocumentoEstado
+  posiciones_validas: boolean
+  // Fecha UTC en ISO 8601 sin sufijo de zona (ACO-046 §8.2).
+  creado_en: string
 }
 
 export type DocumentoGuardado = {
@@ -129,6 +143,15 @@ export async function uploadTextDocument(
     },
     TEXT_UPLOAD_ALLOWED_DETAILS,
   )
+}
+
+export async function listarDocumentos(): Promise<DocumentoListado[]> {
+  const response = await requestDocuments<{ documentos: DocumentoListado[] }>(
+    '/api/documents',
+    { method: 'GET' },
+    LIST_ALLOWED_DETAILS,
+  )
+  return response.documentos
 }
 
 export async function getDocument(

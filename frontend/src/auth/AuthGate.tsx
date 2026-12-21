@@ -10,6 +10,7 @@ import { AppShell } from '../components/layout/AppShell.tsx'
 import { AuthShell } from '../components/layout/AuthShell.tsx'
 import { ConversationPage } from '../pages/ConversationPage.tsx'
 import { LoginPage } from '../pages/LoginPage.tsx'
+import { PortadaPage } from '../pages/PortadaPage.tsx'
 import { UploadPage } from '../pages/UploadPage.tsx'
 import {
   ValidationResultPage,
@@ -20,7 +21,7 @@ import { useAuthSession } from './useAuthSession.ts'
 import type { AuthService } from './authService.ts'
 import './auth.css'
 
-type Screen = 'upload' | 'result' | 'conversation'
+type Screen = 'portada' | 'upload' | 'result' | 'conversation'
 
 type Flow =
   | {
@@ -38,15 +39,17 @@ type AuthenticatedAppProps = {
 // El estado del flujo vive aquí y se descarta al desmontar (logout o caducidad
 // de sesión). No hay router ni almacenamiento.
 function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
-  const [screen, setScreen] = useState<Screen>('upload')
+  // La portada es la pantalla inicial tras el login (ACO-046, P1). El estado
+  // del flujo sigue viviendo aquí y se descarta al desmontar.
+  const [screen, setScreen] = useState<Screen>('portada')
   const [flow, setFlow] = useState<Flow | null>(null)
 
   // «Continuar» lleva a la conversación cuando hay un documento validado que
   // el contrato de ACO-030 admite (T-09, R-12). La conversación usa los
   // documentos validados que carga el servidor (ACO-044, P8), así que también
-  // se abre sin resultado, desde el enlace de la subida. «Conversación»
-  // aparece en la navegación con un documento validado o mientras se está en
-  // ella. AppShell no tiene estado deshabilitado.
+  // se abre sin resultado, desde la portada. «Conversación» aparece en la
+  // navegación con un documento validado o mientras se está en ella. AppShell
+  // no tiene estado deshabilitado.
   const canConverse =
     flow?.kind === 'document'
       ? canOpenValidatedDocument(flow.validated)
@@ -59,6 +62,8 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
     navItems.push({ id: 'conversation', label: 'Conversación' })
   }
 
+  // La portada y la subida comparten la entrada «Documento» de la navegación
+  // de ACO-032 P7.
   const activeNavId = screen === 'conversation' ? 'conversation' : 'document'
 
   function handleNavigate(id: string) {
@@ -67,9 +72,10 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
       return
     }
     if (id === 'document') {
-      // El resultado validado se conserva hasta que una nueva subida lo
+      // La portada es la casa de la sección «Documento» (ACO-046). El
+      // resultado validado se conserva hasta que una nueva subida lo
       // sustituya; la conversación se desmonta y pierde su hilo.
-      setScreen('upload')
+      setScreen('portada')
     }
   }
 
@@ -108,6 +114,12 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
     setScreen('conversation')
   }
 
+  function handleOpenDocument(documentoId: string) {
+    // Retoma la revisión de un documento pendiente desde la lista.
+    setFlow({ kind: 'document', documentoId, validated: null })
+    setScreen('result')
+  }
+
   return (
     <AppShell
       navItems={navItems}
@@ -129,12 +141,14 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
         </div>
       }
     >
-      {screen === 'upload' && (
-        <UploadPage
-          onResult={handleResult}
+      {screen === 'portada' && (
+        <PortadaPage
+          onUpload={() => setScreen('upload')}
           onOpenConversation={handleOpenConversation}
+          onOpenDocument={handleOpenDocument}
         />
       )}
+      {screen === 'upload' && <UploadPage onResult={handleResult} />}
       {screen === 'result' && flow?.kind === 'result' && (
         <ValidationResultPage
           result={flow.result}

@@ -17,10 +17,12 @@ import {
   DocumentsError,
   esDocumentoGuardado,
   getDocument,
+  listarDocumentos,
   markDocument,
   uploadDocument,
   uploadTextDocument,
   validateDocument,
+  type DocumentoListado,
   type DocumentoResponse,
 } from './documents.ts'
 
@@ -121,6 +123,35 @@ describe('uploadDocument', () => {
 })
 
 describe('lectura, marca y validación', () => {
+  it('lista los documentos y devuelve la lista de la respuesta', async () => {
+    const documentos: DocumentoListado[] = [
+      {
+        documento_id: '03600000-0000-4000-8000-000000000001',
+        nombre: 'Documento · 17 dic 2026',
+        estado_anon: 'validado',
+        posiciones_validas: true,
+        creado_en: '2026-12-17T10:00:00',
+      },
+    ]
+    apiRequestMock.mockResolvedValue({ documentos })
+
+    await expect(listarDocumentos()).resolves.toEqual(documentos)
+
+    expect(apiRequestMock).toHaveBeenCalledWith(
+      '/api/documents',
+      { method: 'GET' },
+      { allowedDetails: ['invalid_request', 'document_failed'] },
+    )
+  })
+
+  it('convierte el error del listado en DocumentsError', async () => {
+    apiRequestMock.mockRejectedValueOnce(new ApiError(500, 'document_failed'))
+
+    const error = await listarDocumentos().catch((reason) => reason)
+    expect(error).toBeInstanceOf(DocumentsError)
+    expect(error.detail).toBe('document_failed')
+  })
+
   it('lee el documento por su UUID codificado', async () => {
     apiRequestMock.mockResolvedValue(DOCUMENT)
 

@@ -38,7 +38,7 @@ const LOCAL_FORMAT_ERROR =
 afterEach(cleanup)
 
 function uploadButton() {
-  return screen.getByRole('button', { name: 'Subir y anonimizar' })
+  return screen.getByRole('button', { name: 'Subir mi documento' })
 }
 
 function selectFiles(files: File[]) {
@@ -283,11 +283,19 @@ describe('UploadPage', () => {
     ],
     [
       'extraction_not_configured',
-      'El servicio de extracción no está disponible. Avisa al equipo.',
+      'El servicio no está disponible ahora. Inténtalo de nuevo en unos minutos.',
     ],
     [
       'anonymization_not_configured',
-      'El servicio de anonimización no está disponible. Avisa al equipo.',
+      'El servicio no está disponible ahora. Inténtalo de nuevo en unos minutos.',
+    ],
+    [
+      'duplicate_document',
+      'Ya has subido este documento. Lo tienes en tu lista.',
+    ],
+    [
+      'limit_exceeded',
+      'Ya tienes 3 de 3 documentos. Para liberar una plaza, pide el borrado por el canal de ACANPAN.',
     ],
     [
       'anonymization_failed',
@@ -314,6 +322,7 @@ describe('UploadPage', () => {
     await submit()
 
     expect((await screen.findByRole('alert')).textContent).toBe(message)
+    expect(screen.queryByText(/equipo/i)).toBeNull()
   })
 
   it('muestra el mensaje de un error del endpoint de fichero', async () => {
@@ -381,7 +390,7 @@ describe('UploadPage', () => {
     await waitFor(() =>
       expect(
         screen
-          .getByRole('button', { name: 'Subir y anonimizar' })
+          .getByRole('button', { name: 'Subir mi documento' })
           .hasAttribute('disabled'),
       ).toBe(false),
     )
@@ -403,69 +412,7 @@ describe('UploadPage', () => {
     expect(screen.queryByText(TEXT)).toBeNull()
   })
 
-  it('ofrece abrir la conversación sin subir nada (ACO-044, P8)', () => {
-    const onOpenConversation = vi.fn()
-    const uploadText = vi.fn()
-    const uploadFile = vi.fn()
-    render(
-      <UploadPage
-        onResult={vi.fn()}
-        onOpenConversation={onOpenConversation}
-        uploadText={uploadText}
-        uploadFile={uploadFile}
-      />,
-    )
-
-    const link = screen.getByRole('button', { name: 'Conversar con mis documentos' })
-    expect(link.getAttribute('type')).toBe('button')
-    fireEvent.click(link)
-
-    expect(onOpenConversation).toHaveBeenCalledTimes(1)
-    expect(uploadText).not.toHaveBeenCalled()
-    expect(uploadFile).not.toHaveBeenCalled()
-  })
-
-  it('deshabilita el enlace a la conversación mientras se sube un documento', async () => {
-    let resolve!: (value: AltaDocumento) => void
-    const uploadText = vi
-      .fn<UploadText>()
-      .mockImplementationOnce(
-        () => new Promise<AltaDocumento>((done) => (resolve = done)),
-      )
-    const onResult = vi.fn()
-    const onOpenConversation = vi.fn()
-    render(
-      <UploadPage
-        onResult={onResult}
-        onOpenConversation={onOpenConversation}
-        uploadText={uploadText}
-      />,
-    )
-    const link = () =>
-      screen.getByRole('button', { name: 'Conversar con mis documentos' })
-    expect(link().hasAttribute('disabled')).toBe(false)
-
-    selectFile(txt(TEXT))
-    await submit()
-
-    expect(screen.getByRole('status').textContent).toContain(
-      'Subiendo y anonimizando',
-    )
-    expect(link().hasAttribute('disabled')).toBe(true)
-    fireEvent.click(link())
-    expect(onOpenConversation).not.toHaveBeenCalled()
-
-    await act(async () => {
-      resolve(VALID)
-    })
-
-    expect(onResult).toHaveBeenCalledWith(VALID)
-    expect(link().hasAttribute('disabled')).toBe(false)
-    fireEvent.click(link())
-    expect(onOpenConversation).toHaveBeenCalledTimes(1)
-  })
-
-  it('no muestra el enlace a la conversación si no se le pasa la acción', () => {
+  it('no muestra el enlace a la conversación: vive en la portada (ACO-046)', () => {
     render(<UploadPage onResult={vi.fn()} uploadText={vi.fn()} uploadFile={vi.fn()} />)
 
     expect(

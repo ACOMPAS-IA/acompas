@@ -76,14 +76,14 @@
   padding: 0.5rem 1rem;
   border: 0;
   border-radius: 0.5rem;
-  background-color: #0f766e;
+  background-color: #0F6E56;
   color: #ffffff;
   font-size: 1rem;
   cursor: pointer;
 }
 
 .result__button:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #0F6E56;
   outline-offset: 2px;
 }
 
@@ -159,8 +159,8 @@
 
 .result__button--secondary {
   background-color: #ffffff;
-  color: #0f766e;
-  border: 1px solid #0f766e;
+  color: #0F6E56;
+  border: 1px solid #0F6E56;
 }
 
 .result__button:disabled {

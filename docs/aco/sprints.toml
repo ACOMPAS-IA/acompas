@@ -241,9 +241,8 @@ sin_ficha = "La ficha no existe todavía: traspasada al Sprint 3 (#254)."
 [[aco]]
 id = "046"
 sprint = "S2"
-estado = "pendiente"
-issue = 156
-sin_ficha = "La ficha no existe todavía: la escribe el responsable en la semana de la demo (#254)."
+estado = "en curso"
+issue = 270
 
 [[aco]]
 id = "047"

@@ -4,20 +4,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App.tsx'
 import { DISCLAIMER_TEXT } from './components/disclaimer/Disclaimer.tsx'
 
-const { authServiceMock } = vi.hoisted(() => ({
+const { authServiceMock, listarDocumentosMock } = vi.hoisted(() => ({
   authServiceMock: {
     login: vi.fn(),
     handleCallback: vi.fn(),
     getAccessToken: vi.fn(),
     getUser: vi.fn(),
     logout: vi.fn(),
+    clearSession: vi.fn(),
   },
+  listarDocumentosMock: vi.fn(),
 }))
 
 vi.mock('./auth/authService.ts', () => ({
   authService: authServiceMock,
   isCallbackPath: () => false,
 }))
+
+vi.mock('./api/documents.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./api/documents.ts')>()
+  return { ...actual, listarDocumentos: listarDocumentosMock }
+})
 
 const nowInSeconds = () => Math.floor(Date.now() / 1000)
 
@@ -43,9 +50,10 @@ function makeUser(email = 'persona@example.test'): User {
 beforeEach(() => {
   authServiceMock.login.mockResolvedValue(undefined)
   authServiceMock.handleCallback.mockResolvedValue(null)
-  authServiceMock.getAccessToken.mockResolvedValue(null)
+  authServiceMock.getAccessToken.mockResolvedValue('token-sintetico')
   authServiceMock.getUser.mockResolvedValue(null)
   authServiceMock.logout.mockResolvedValue(undefined)
+  listarDocumentosMock.mockResolvedValue([])
 })
 
 afterEach(() => {
@@ -79,7 +87,13 @@ describe('App', () => {
         .getAttribute('aria-current'),
     ).toBe('page')
     expect(
-      screen.getByRole('heading', { name: 'Subir documento' }),
+      screen.getByRole('heading', { name: 'Tus documentos, más claros' }),
+    ).toBeDefined()
+    expect(
+      screen.getByRole('button', { name: 'Subir un documento' }),
+    ).toBeDefined()
+    expect(
+      await screen.findByText('Todavía no tienes documentos guardados.'),
     ).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
     expect(screen.getByRole('main')).toBeDefined()

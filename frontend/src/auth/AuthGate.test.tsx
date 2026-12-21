@@ -9,7 +9,7 @@ import {
   within,
 } from '@testing-library/react'
 import { User } from 'oidc-client-ts'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnonymizationResult } from '../api/anonymization.ts'
 import type { DocumentoResponse } from '../api/documents.ts'
 import { ConversationError } from '../api/conversation.ts'
@@ -22,12 +22,14 @@ import { CALLBACK_ERROR } from './useAuthSession.ts'
 
 const {
   uploadTextMock,
+  listarDocumentosMock,
   getDocumentMock,
   markDocumentMock,
   validateDocumentMock,
   sendConversationMock,
 } = vi.hoisted(() => ({
   uploadTextMock: vi.fn(),
+  listarDocumentosMock: vi.fn(),
   getDocumentMock: vi.fn(),
   markDocumentMock: vi.fn(),
   validateDocumentMock: vi.fn(),
@@ -39,6 +41,7 @@ vi.mock('../api/documents.ts', async (importOriginal) => {
   return {
     ...actual,
     uploadTextDocument: uploadTextMock,
+    listarDocumentos: listarDocumentosMock,
     getDocument: getDocumentMock,
     markDocument: markDocumentMock,
     validateDocument: validateDocumentMock,
@@ -88,10 +91,15 @@ function createManager(overrides: Partial<AuthManager> = {}): AuthManager {
   }
 }
 
+beforeEach(() => {
+  listarDocumentosMock.mockResolvedValue([])
+})
+
 afterEach(() => {
   cleanup()
   window.history.replaceState(null, '', '/')
   uploadTextMock.mockReset()
+  listarDocumentosMock.mockReset()
   getDocumentMock.mockReset()
   markDocumentMock.mockReset()
   validateDocumentMock.mockReset()
@@ -155,8 +163,9 @@ describe('AuthGate', () => {
     expect(screen.getByText('persona@example.test')).toBeDefined()
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeDefined()
     expect(
-      screen.getByRole('heading', { name: 'Subir documento' }),
+      screen.getByRole('heading', { name: 'Tus documentos, más claros' }),
     ).toBeDefined()
+    expect(await screen.findByText('Todavía no tienes documentos guardados.')).toBeDefined()
     expect(
       screen
         .getByRole('button', { name: 'Documento' })
@@ -299,7 +308,14 @@ function selectTxt(contents = 'Informe inventado de [PACIENTE].') {
   )
 }
 
-async function submitUpload(name = 'Subir y anonimizar') {
+async function openUpload() {
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Subir un documento' }),
+  )
+  return screen.findByRole('heading', { name: 'Subir documento' })
+}
+
+async function submitUpload(name = 'Subir mi documento') {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name }))
   })
@@ -351,9 +367,11 @@ describe('AuthGate — flujo E2E', () => {
     render(<AuthGate service={authenticatedService()} />)
 
     expect(
-      await screen.findByRole('heading', { name: 'Subir documento' }),
+      await screen.findByRole('heading', { name: 'Tus documentos, más claros' }),
     ).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
+
+    await openUpload()
 
     selectTxt()
     await submitUpload()
@@ -408,10 +426,11 @@ describe('AuthGate — flujo E2E', () => {
     })
     expect(await screen.findByText('Respuesta inventada.')).toBeDefined()
 
-    // Volver a «Documento» desmonta la conversación y pierde su hilo.
+    // Volver a «Documento» lleva a la portada, desmonta la conversación y
+    // pierde su hilo.
     fireEvent.click(screen.getByRole('button', { name: 'Documento' }))
     expect(
-      screen.getByRole('heading', { name: 'Subir documento' }),
+      screen.getByRole('heading', { name: 'Tus documentos, más claros' }),
     ).toBeDefined()
     expect(
       screen.getByRole('button', { name: 'Conversación' }),
@@ -451,7 +470,7 @@ describe('AuthGate — flujo E2E', () => {
       )
 
       render(<AuthGate service={authenticatedService()} />)
-      await screen.findByRole('heading', { name: 'Subir documento' })
+      await openUpload()
 
       selectTxt()
       await submitUpload()
@@ -486,7 +505,7 @@ describe('AuthGate — flujo E2E', () => {
     })
 
     render(<AuthGate service={authenticatedService()} />)
-    await screen.findByRole('heading', { name: 'Subir documento' })
+    await openUpload()
 
     selectTxt()
     await submitUpload()
@@ -518,7 +537,7 @@ describe('AuthGate — flujo E2E', () => {
     })
 
     render(<AuthGate service={authenticatedService()} />)
-    await screen.findByRole('heading', { name: 'Subir documento' })
+    await openUpload()
 
     selectTxt()
     await submitUpload()
@@ -549,13 +568,15 @@ describe('AuthGate — flujo E2E', () => {
     })
   })
 
-  it('abre la conversación desde la subida sin resultado y explica el 409 (ACO-044)', async () => {
+  it('abre la conversación desde la portada sin subir nada y explica el 409 (ACO-044)', async () => {
     sendConversationMock.mockRejectedValue(
       new ConversationError('no_validated_documents'),
     )
 
     render(<AuthGate service={authenticatedService()} />)
-    await screen.findByRole('heading', { name: 'Subir documento' })
+    expect(
+      await screen.findByRole('heading', { name: 'Tus documentos, más claros' }),
+    ).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
 
     fireEvent.click(
@@ -586,19 +607,69 @@ describe('AuthGate — flujo E2E', () => {
       'Todavía no tienes documentos revisados con los que conversar.',
     )
 
-    // Al volver a la subida sin resultado validado, la entrada desaparece.
+    // Al volver a la portada sin resultado validado, la entrada desaparece.
     fireEvent.click(screen.getByRole('button', { name: 'Documento' }))
     expect(
-      screen.getByRole('heading', { name: 'Subir documento' }),
+      screen.getByRole('heading', { name: 'Tus documentos, más claros' }),
     ).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
+  })
+
+  it('retoma un documento pendiente desde la lista de la portada', async () => {
+    listarDocumentosMock.mockResolvedValue([
+      {
+        documento_id: DOCUMENT_ID,
+        nombre: 'Documento · 17 dic 2026',
+        estado_anon: 'pendiente',
+        posiciones_validas: true,
+        creado_en: '2026-12-17T10:00:00',
+      },
+    ])
+    getDocumentMock.mockResolvedValue(pendingDocument())
+    validateDocumentMock.mockResolvedValue(
+      pendingDocument({ estado_anon: 'validado' }),
+    )
+
+    render(<AuthGate service={authenticatedService()} />)
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /Documento · 17 dic 2026/,
+      }),
+    )
+
+    expect(getDocumentMock).toHaveBeenCalledWith(DOCUMENT_ID)
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Revisión manual del documento',
+      }),
+    ).toBeDefined()
+    expect(screen.getByLabelText('Texto anonimizado').textContent).toBe(
+      PENDING_TEXT,
+    )
+    expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'No he encontrado nada más' }),
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Documento validado' }),
+    ).toBeDefined()
+    expect(validateDocumentMock).toHaveBeenCalledWith(DOCUMENT_ID)
+    expect(
+      screen.getByRole('button', { name: 'Continuar a la conversación' }),
+    ).toBeDefined()
+    expect(
+      screen.getByRole('button', { name: 'Conversación' }),
+    ).toBeDefined()
   })
 
   it('descarta el flujo y vuelve al login al caducar la sesión', async () => {
     mockUploadAndDocument()
 
     render(<AuthGate service={authenticatedService()} />)
-    await screen.findByRole('heading', { name: 'Subir documento' })
+    await openUpload()
 
     selectTxt()
     await submitUpload()

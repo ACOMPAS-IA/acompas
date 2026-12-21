@@ -42,7 +42,7 @@
 .conversation__bubble--user {
   align-self: flex-end;
   max-width: 85%;
-  background-color: #0f766e;
+  background-color: #0F6E56;
   color: #ffffff;
 }
 
@@ -70,6 +70,13 @@
   margin-top: 0.5rem;
   color: #92400e;
   font-size: 0.875rem;
+}
+
+.conversation__empty {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .conversation__status,
@@ -121,7 +128,7 @@
 }
 
 .conversation__input:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #0F6E56;
   outline-offset: 1px;
 }
 
@@ -133,14 +140,14 @@
   padding: 0.5rem 1rem;
   border: 0;
   border-radius: 0.5rem;
-  background-color: #0f766e;
+  background-color: #0F6E56;
   color: #ffffff;
   font-size: 1rem;
   cursor: pointer;
 }
 
 .conversation__send:focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid #0F6E56;
   outline-offset: 2px;
 }
 
