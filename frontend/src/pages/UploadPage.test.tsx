@@ -165,7 +165,7 @@ describe('UploadPage', () => {
     await submit()
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'El documento no está codificado en UTF-8.',
+      'El documento usa un formato de texto que ACOMPAS no puede leer. Prueba con otro documento.',
     )
     expect(uploadText).not.toHaveBeenCalled()
   })

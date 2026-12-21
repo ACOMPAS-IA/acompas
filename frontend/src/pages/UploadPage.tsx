@@ -30,7 +30,8 @@ const LOCAL_FORMAT_ERROR =
   'El formato del documento no es compatible. Usa un TXT, un PDF, un JPG o un PNG.'
 const TEXT_LIMIT_ERROR = 'El documento supera el máximo de 30 000 caracteres.'
 const FILE_LIMIT_ERROR = 'El documento supera el máximo de 20 MB.'
-const ENCODING_ERROR = 'El documento no está codificado en UTF-8.'
+const ENCODING_ERROR =
+  'El documento usa un formato de texto que ACOMPAS no puede leer. Prueba con otro documento.'
 const READ_ERROR = 'No se ha podido leer el documento. Inténtalo de nuevo.'
 
 const ERROR_MESSAGES: Record<string, string> = {
