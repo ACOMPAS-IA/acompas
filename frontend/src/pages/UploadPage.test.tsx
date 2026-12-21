@@ -76,6 +76,11 @@ describe('UploadPage', () => {
     )
 
     expect(screen.getByRole('heading', { name: 'Subir documento' })).toBeDefined()
+    expect(
+      screen.getByText(
+        'Selecciona un documento en formato .txt, .pdf, .jpg o .png. ACOMPAS lo anonimizará antes de que puedas consultarlo.',
+      ),
+    ).toBeDefined()
     const input = screen.getByLabelText(LABEL) as HTMLInputElement
     expect(input.type).toBe('file')
     for (const extension of ['.txt', '.pdf', '.jpg', '.jpeg', '.png']) {
@@ -160,7 +165,7 @@ describe('UploadPage', () => {
     await submit()
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'El fichero no está codificado en UTF-8.',
+      'El documento no está codificado en UTF-8.',
     )
     expect(uploadText).not.toHaveBeenCalled()
   })
