@@ -453,7 +453,7 @@ describe('AuthGate — flujo E2E', () => {
     [
       'ilegible',
       'Documento ilegible',
-      'El documento no contiene texto que se pueda leer. Puedes intentarlo con otro fichero.',
+      'El documento no contiene texto que se pueda leer. Puedes intentarlo con otro documento.',
       'texto_vacio',
     ],
   ] as const)(

@@ -34,7 +34,7 @@ const RETAINED_TEXT =
   'No se ha podido procesar el documento con garantías. Puedes intentarlo con otra copia.'
 
 const ILLEGIBLE_TEXT =
-  'El documento no contiene texto que se pueda leer. Puedes intentarlo con otro fichero.'
+  'El documento no contiene texto que se pueda leer. Puedes intentarlo con otro documento.'
 
 const TOO_LONG_TEXT =
   'El documento es demasiado largo una vez anonimizado y no se puede usar en la conversación. Prueba con un documento más corto.'
@@ -304,6 +304,10 @@ function DocumentReview({
   const [selection, setSelection] = useState<TextSelection | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [busy, setBusy] = useState<'mark' | 'validate' | null>(null)
+  const title =
+    doc?.estado_anon === 'validado'
+      ? 'Resultado de la validación'
+      : 'Revisión del documento'
 
   useEffect(() => {
     onValidatedRef.current = onValidated
@@ -417,7 +421,7 @@ function DocumentReview({
     return (
       <section className="result" aria-labelledby={titleId}>
         <h2 id={titleId} className="result__title">
-          Resultado de la validación
+          {title}
         </h2>
         <p className="result__status" role="status">
           Cargando documento…
@@ -430,7 +434,7 @@ function DocumentReview({
     return (
       <section className="result" aria-labelledby={titleId}>
         <h2 id={titleId} className="result__title">
-          Resultado de la validación
+          {title}
         </h2>
         <p className="result__error" role="alert">
           {loadError ?? LOAD_ERROR_TEXT}
@@ -465,7 +469,7 @@ function DocumentReview({
     return (
       <section className="result" aria-labelledby={titleId}>
         <h2 id={titleId} className="result__title">
-          Resultado de la validación
+          {title}
         </h2>
         <h3 className="result__subtitle">Documento validado</h3>
         <ReplacedSummary counts={counts} />
@@ -502,7 +506,7 @@ function DocumentReview({
     return (
       <section className="result" aria-labelledby={titleId}>
         <h2 id={titleId} className="result__title">
-          Resultado de la validación
+          {title}
         </h2>
         <h3 className="result__subtitle">Documento no válido</h3>
         <p className="result__text">{INVALID_DOCUMENT_TEXT}</p>
@@ -523,7 +527,7 @@ function DocumentReview({
   return (
     <section className="result" aria-labelledby={titleId}>
       <h2 id={titleId} className="result__title">
-        Resultado de la validación
+        {title}
       </h2>
 
       <ReplacedSummary counts={counts} />

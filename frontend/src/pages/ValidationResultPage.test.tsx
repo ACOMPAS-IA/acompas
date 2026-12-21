@@ -231,7 +231,7 @@ describe('ValidationResultPage', () => {
     expect(screen.getByRole('heading', { name: 'Documento ilegible' })).toBeDefined()
     expect(
       screen.getByText(
-        'El documento no contiene texto que se pueda leer. Puedes intentarlo con otro fichero.',
+        'El documento no contiene texto que se pueda leer. Puedes intentarlo con otro documento.',
       ),
     ).toBeDefined()
     expect(screen.queryByText(/Confianza/)).toBeNull()
@@ -431,6 +431,10 @@ describe('ValidationResultPage — revisión y marca (ACO-036)', () => {
     )
 
     expect(await screen.findByText(/Teléfono: 600111222/)).toBeDefined()
+    expect(
+      screen.getByRole('heading', { name: 'Revisión del documento' }),
+    ).toBeDefined()
+    expect(screen.queryByRole('heading', { name: 'Resultado de la validación' })).toBeNull()
     expect(getDocument).toHaveBeenCalledWith(DOCUMENT_ID)
     expect(replacedItems()).toEqual(['tu nombre'])
     expect(screen.getByText(LABEL_NOTICE)).toBeDefined()
@@ -445,6 +449,9 @@ describe('ValidationResultPage — revisión y marca (ACO-036)', () => {
       expect(validateDocument).toHaveBeenCalledWith(DOCUMENT_ID),
     )
     expect(await screen.findByRole('heading', { name: 'Documento validado' })).toBeDefined()
+    expect(
+      screen.getByRole('heading', { name: 'Resultado de la validación' }),
+    ).toBeDefined()
     expect(onValidated).toHaveBeenCalledWith(validated)
     fireEvent.click(
       screen.getByRole('button', { name: CONTINUE_LABEL }),
@@ -604,6 +611,9 @@ describe('ValidationResultPage — revisión y marca (ACO-036)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'No se ha encontrado el documento.',
     )
+    expect(
+      screen.getByRole('heading', { name: 'Revisión del documento' }),
+    ).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByLabelText('Texto anonimizado')).toBeDefined()
     expect(getDocument).toHaveBeenCalledTimes(2)

@@ -30,8 +30,9 @@ const LOCAL_FORMAT_ERROR =
   'El formato del documento no es compatible. Usa un TXT, un PDF, un JPG o un PNG.'
 const TEXT_LIMIT_ERROR = 'El documento supera el máximo de 30 000 caracteres.'
 const FILE_LIMIT_ERROR = 'El documento supera el máximo de 20 MB.'
-const ENCODING_ERROR = 'El fichero no está codificado en UTF-8.'
-const READ_ERROR = 'No se ha podido leer el fichero. Inténtalo de nuevo.'
+const ENCODING_ERROR =
+  'El documento usa un formato de texto que ACOMPAS no puede leer. Prueba con otro documento.'
+const READ_ERROR = 'No se ha podido leer el documento. Inténtalo de nuevo.'
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid_request: 'No se ha podido procesar la petición. Inténtalo de nuevo.',
@@ -206,7 +207,7 @@ export function UploadPage({
         Subir documento
       </h2>
       <p className="upload__intro">
-        Selecciona un documento sintético en formato .txt. ACOMPAS lo
+        Selecciona un documento en formato .txt, .pdf, .jpg o .png. ACOMPAS lo
         anonimizará antes de que puedas consultarlo.
       </p>
 
@@ -233,7 +234,7 @@ export function UploadPage({
 
       {phase === 'reading' && (
         <p className="upload__status" role="status">
-          Leyendo el fichero…
+          Leyendo el documento…
         </p>
       )}
       {phase === 'submitting' && (
