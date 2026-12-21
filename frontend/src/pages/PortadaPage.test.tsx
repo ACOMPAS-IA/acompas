@@ -10,6 +10,9 @@ import {
   UPLOAD_ACTION,
 } from './PortadaPage.tsx'
 
+const STATUS_INVALID =
+  'No se puede usar. Para borrarlo, pide el borrado por el canal de ACANPAN.'
+
 const PENDING: DocumentoListado = {
   documento_id: '03600000-0000-4000-8000-000000000001',
   nombre: 'Documento · 17 dic 2026',
@@ -42,14 +45,22 @@ function renderPortada(
 ) {
   const onUpload = vi.fn()
   const onOpenConversation = vi.fn()
+  const onOpenDocument = vi.fn()
   const view = render(
     <PortadaPage
       onUpload={onUpload}
       onOpenConversation={onOpenConversation}
+      onOpenDocument={onOpenDocument}
       listDocuments={listDocuments}
     />,
   )
-  return { ...view, onUpload, onOpenConversation, listDocuments }
+  return {
+    ...view,
+    onUpload,
+    onOpenConversation,
+    onOpenDocument,
+    listDocuments,
+  }
 }
 
 describe('PortadaPage', () => {
@@ -90,9 +101,9 @@ describe('PortadaPage', () => {
   it.each([
     [PENDING, 'Pendiente de revisión'],
     [READY, 'Listo para consultar'],
-    [INVALID, 'No se puede usar: vuelve a subir el documento'],
+    [INVALID, STATUS_INVALID],
     // Las posiciones inválidas mandan sobre el estado guardado.
-    [{ ...PENDING, posiciones_validas: false }, 'No se puede usar: vuelve a subir el documento'],
+    [{ ...PENDING, posiciones_validas: false }, STATUS_INVALID],
   ] as const)(
     'muestra nombre y estado de %o',
     async (documento, estado) => {
@@ -111,6 +122,64 @@ describe('PortadaPage', () => {
     expect(items.map((item) => item.textContent)).toEqual([
       `${PENDING.nombre}Pendiente de revisión`,
       `${READY.nombre}Listo para consultar`,
+    ])
+  })
+
+  it('permite retomar un documento pendiente desde la lista', async () => {
+    const { onOpenDocument } = renderPortada([
+      PENDING,
+      READY,
+      INVALID,
+      { ...PENDING, documento_id: '03600000-0000-4000-8000-000000000004', posiciones_validas: false },
+    ])
+
+    const button = await screen.findByRole('button', {
+      name: /Documento · 17 dic 2026/,
+    })
+    expect(button.getAttribute('type')).toBe('button')
+    fireEvent.click(button)
+    expect(onOpenDocument).toHaveBeenCalledWith(PENDING.documento_id)
+    expect(onOpenDocument).toHaveBeenCalledTimes(1)
+
+    expect(screen.getByText(READY.nombre).closest('button')).toBeNull()
+    expect(screen.getByText(INVALID.nombre).closest('button')).toBeNull()
+  })
+
+  it('numera los nombres repetidos de los documentos listos para consultar', async () => {
+    const repetido = 'Documento · 21 dic 2026'
+    const primeros: DocumentoListado = {
+      ...READY,
+      documento_id: '03600000-0000-4000-8000-000000000010',
+      nombre: repetido,
+      creado_en: '2026-12-21T09:00:00',
+    }
+    const pendiente: DocumentoListado = {
+      ...PENDING,
+      documento_id: '03600000-0000-4000-8000-000000000011',
+      nombre: repetido,
+      creado_en: '2026-12-21T10:00:00',
+    }
+    const segundo: DocumentoListado = {
+      ...READY,
+      documento_id: '03600000-0000-4000-8000-000000000012',
+      nombre: repetido,
+      creado_en: '2026-12-21T11:00:00',
+    }
+    const invalido: DocumentoListado = {
+      ...INVALID,
+      documento_id: '03600000-0000-4000-8000-000000000013',
+      nombre: repetido,
+      creado_en: '2026-12-21T12:00:00',
+    }
+
+    renderPortada([primeros, pendiente, segundo, invalido])
+
+    const items = await screen.findAllByRole('listitem')
+    expect(items.map((item) => item.textContent)).toEqual([
+      `${repetido} (1)Listo para consultar`,
+      `${repetido}Pendiente de revisión`,
+      `${repetido} (2)Listo para consultar`,
+      `${repetido}${STATUS_INVALID}`,
     ])
   })
 

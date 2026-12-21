@@ -291,7 +291,7 @@ describe('UploadPage', () => {
     ],
     [
       'duplicate_document',
-      'Ya has subido este documento. No lo hemos vuelto a procesar; el que tenías sigue disponible.',
+      'Ya has subido este documento. Lo tienes en tu lista.',
     ],
     [
       'limit_exceeded',

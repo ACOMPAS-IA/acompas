@@ -43,7 +43,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   anonymization_not_configured:
     'El servicio no está disponible ahora. Inténtalo de nuevo en unos minutos.',
   duplicate_document:
-    'Ya has subido este documento. No lo hemos vuelto a procesar; el que tenías sigue disponible.',
+    'Ya has subido este documento. Lo tienes en tu lista.',
   limit_exceeded:
     'Ya tienes 3 de 3 documentos. Para liberar una plaza, pide el borrado por el canal de ACANPAN.',
   forbidden: 'No tienes permiso para subir documentos.',

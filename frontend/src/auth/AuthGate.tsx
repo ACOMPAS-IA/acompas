@@ -114,6 +114,12 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
     setScreen('conversation')
   }
 
+  function handleOpenDocument(documentoId: string) {
+    // Retoma la revisión de un documento pendiente desde la lista.
+    setFlow({ kind: 'document', documentoId, validated: null })
+    setScreen('result')
+  }
+
   return (
     <AppShell
       navItems={navItems}
@@ -139,6 +145,7 @@ function AuthenticatedApp({ email, onSignOut }: AuthenticatedAppProps) {
         <PortadaPage
           onUpload={() => setScreen('upload')}
           onOpenConversation={handleOpenConversation}
+          onOpenDocument={handleOpenDocument}
         />
       )}
       {screen === 'upload' && <UploadPage onResult={handleResult} />}

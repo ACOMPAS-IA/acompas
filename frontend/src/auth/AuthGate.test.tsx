@@ -615,6 +615,56 @@ describe('AuthGate — flujo E2E', () => {
     expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
   })
 
+  it('retoma un documento pendiente desde la lista de la portada', async () => {
+    listarDocumentosMock.mockResolvedValue([
+      {
+        documento_id: DOCUMENT_ID,
+        nombre: 'Documento · 17 dic 2026',
+        estado_anon: 'pendiente',
+        posiciones_validas: true,
+        creado_en: '2026-12-17T10:00:00',
+      },
+    ])
+    getDocumentMock.mockResolvedValue(pendingDocument())
+    validateDocumentMock.mockResolvedValue(
+      pendingDocument({ estado_anon: 'validado' }),
+    )
+
+    render(<AuthGate service={authenticatedService()} />)
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /Documento · 17 dic 2026/,
+      }),
+    )
+
+    expect(getDocumentMock).toHaveBeenCalledWith(DOCUMENT_ID)
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Revisión manual del documento',
+      }),
+    ).toBeDefined()
+    expect(screen.getByLabelText('Texto anonimizado').textContent).toBe(
+      PENDING_TEXT,
+    )
+    expect(screen.queryByRole('button', { name: 'Conversación' })).toBeNull()
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'No he encontrado nada más' }),
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Documento validado' }),
+    ).toBeDefined()
+    expect(validateDocumentMock).toHaveBeenCalledWith(DOCUMENT_ID)
+    expect(
+      screen.getByRole('button', { name: 'Continuar a la conversación' }),
+    ).toBeDefined()
+    expect(
+      screen.getByRole('button', { name: 'Conversación' }),
+    ).toBeDefined()
+  })
+
   it('descarta el flujo y vuelve al login al caducar la sesión', async () => {
     mockUploadAndDocument()
 

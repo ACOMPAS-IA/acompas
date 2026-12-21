@@ -97,6 +97,27 @@
   overflow-wrap: anywhere;
 }
 
+.portada__document-button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.portada__document-button:focus-visible {
+  outline: 2px solid #0F6E56;
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
 @media (min-width: 480px) {
   .portada__actions {
     flex-direction: row;
