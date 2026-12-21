@@ -284,7 +284,7 @@ sin_ficha = "La ficha no existe todavía: traspasada al Sprint 3 (#254)."
 [[aco]]
 id = "056"
 sprint = "S2"
-estado = "en curso"
+estado = "hecho"
 issue = 273
 
 [[aco]]

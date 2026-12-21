@@ -62,7 +62,7 @@
 | — | 053 | Seguridad transversal: lista negra, rotación y renovación de tokens | S3 | traspasado | [ACO-053](aco/ACO-053.md) | [#186](https://github.com/ACOMPAS-IA/acompas/issues/186) |
 | — | 054 | — | S3 | traspasado | — | [#165](https://github.com/ACOMPAS-IA/acompas/issues/165) |
 | — | 055 | — | S3 | traspasado | — | — |
-| — | 056 | Demo ACANPAN: recorrido, textos y ensayo | S2 | en curso | [ACO-056](aco/ACO-056.md) | [#273](https://github.com/ACOMPAS-IA/acompas/issues/273) |
+| — | 056 | Demo ACANPAN: recorrido, textos y ensayo | S2 | hecho | [ACO-056](aco/ACO-056.md) | [#273](https://github.com/ACOMPAS-IA/acompas/issues/273) |
 | — | 057 | Subida de PDF, JPG y PNG desde la interfaz | S2 | hecho | [ACO-057](aco/ACO-057.md) | [#225](https://github.com/ACOMPAS-IA/acompas/issues/225) |
 
 ## Limitaciones
