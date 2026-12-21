@@ -61,6 +61,21 @@ class AltaSinteticaError(Exception):
         self.resultado = resultado
 
 
+class ValidacionSiembraError(RuntimeError):
+    """El documento recién creado no se ha podido dejar `validado`.
+
+    El alta y la validación van en transacciones distintas: el documento queda
+    guardado en `pendiente`.
+    """
+
+
+# Qué hacer con un documento sembrado que se ha quedado en `pendiente`.
+SALIDA_PENDIENTE = (
+    "confírmalo en la revisión del Nivel 3 (ACO-036) "
+    "o recrea el entorno local y vuelve a sembrar"
+)
+
+
 class BaseNoLocalError(Exception):
     """`DATABASE_URL` no apunta a la base local de Docker Compose."""
 
@@ -100,7 +115,7 @@ def _marcar_validado(documento_id: uuid.UUID) -> None:
             )
         ).rowcount
     if filas != 1:
-        raise RuntimeError("el documento recién creado no está pendiente")
+        raise ValidacionSiembraError("el documento recién creado no está pendiente")
 
 
 def alta_sintetica(
@@ -206,10 +221,22 @@ def main(argv: list[str] | None = None, servicio_anonimizacion=None) -> int:
     except DocumentoDuplicadoError:
         print("error: alta simultánea del mismo documento; repite la siembra", file=sys.stderr)
         return 1
+    except ValidacionSiembraError:
+        print(
+            "error: un documento se ha dado de alta pero no se ha podido dejar "
+            f"validado; queda en pendiente: {SALIDA_PENDIENTE}",
+            file=sys.stderr,
+        )
+        return 1
 
     for alta in altas:
         accion = "creado" if alta.creado else "ya existía, se salta"
-        print(f"{alta.fichero}: {accion} · estado {alta.estado} · documento {alta.documento_id}")
+        linea = f"{alta.fichero}: {accion} · estado {alta.estado} · documento {alta.documento_id}"
+        if not alta.creado and alta.estado == "pendiente":
+            # Puede venir de la interfaz o de un intento anterior cuya
+            # validación falló: la siembra no valida lo que no ha creado.
+            linea += f" · no se valida: {SALIDA_PENDIENTE}"
+        print(linea)
     return 0
 
 

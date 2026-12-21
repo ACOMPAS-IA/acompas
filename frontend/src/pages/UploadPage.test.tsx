@@ -425,6 +425,46 @@ describe('UploadPage', () => {
     expect(uploadFile).not.toHaveBeenCalled()
   })
 
+  it('deshabilita el enlace a la conversación mientras se sube un documento', async () => {
+    let resolve!: (value: AltaDocumento) => void
+    const uploadText = vi
+      .fn<UploadText>()
+      .mockImplementationOnce(
+        () => new Promise<AltaDocumento>((done) => (resolve = done)),
+      )
+    const onResult = vi.fn()
+    const onOpenConversation = vi.fn()
+    render(
+      <UploadPage
+        onResult={onResult}
+        onOpenConversation={onOpenConversation}
+        uploadText={uploadText}
+      />,
+    )
+    const link = () =>
+      screen.getByRole('button', { name: 'Conversar con mis documentos' })
+    expect(link().hasAttribute('disabled')).toBe(false)
+
+    selectFile(txt(TEXT))
+    await submit()
+
+    expect(screen.getByRole('status').textContent).toContain(
+      'Subiendo y anonimizando',
+    )
+    expect(link().hasAttribute('disabled')).toBe(true)
+    fireEvent.click(link())
+    expect(onOpenConversation).not.toHaveBeenCalled()
+
+    await act(async () => {
+      resolve(VALID)
+    })
+
+    expect(onResult).toHaveBeenCalledWith(VALID)
+    expect(link().hasAttribute('disabled')).toBe(false)
+    fireEvent.click(link())
+    expect(onOpenConversation).toHaveBeenCalledTimes(1)
+  })
+
   it('no muestra el enlace a la conversación si no se le pasa la acción', () => {
     render(<UploadPage onResult={vi.fn()} uploadText={vi.fn()} uploadFile={vi.fn()} />)
 
