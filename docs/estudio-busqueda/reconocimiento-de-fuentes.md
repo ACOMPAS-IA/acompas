@@ -84,19 +84,25 @@ aunque su publicación online fue el 2026 Sep 29.
   oficial; las consultas ejecutadas funcionaron sin registro ni clave.
 - **Límite / cuota:** no especificado en la página de resumen oficial
   consultada (https://europepmc.org/RestfulWebService). Pendiente de revisar
-  en la *Web Service Reference Guide* si se plantea descarga masiva.
+  en la *Web Service Reference Guide* 
+  (https://europepmc.org/docs/EBI_Europe_PMC_Web_Service_Reference.pdf) si
+  se plantea descarga masiva.
 - **Metadatos devueltos:** más de 33 millones de publicaciones según la
   página de la API (10,2 M texto completo y 6,5 M acceso abierto), y más de
-  49,5 millones de artículos según la página de ayuda de búsqueda, buscando
-  tanto en *abstracts* como en texto completo. Permite filtrar por ensayos
-  clínicos, *preprints* o secciones (*Methods*, *Figures*). Una cita incluye
-  título, lista de autores, revista, fecha de publicación, DOI, PMID y
-  PMCID; el subconjunto *Open Access* ofrece además texto completo en XML.
-  Devuelve `hitCount` y metadatos en una sola llamada (XML, JSON y Dublin
-  Core en `search`).
-- **Licencia / términos:** no especificado en las páginas oficiales
-  consultadas; pendiente de confirmar las condiciones de uso de Europe PMC y
-  la licencia individual de cada artículo antes de indexar texto completo.
+  49,5 millones de artículos según la página de ayuda de búsqueda 
+  (https://europepmc.org/Help), buscando tanto en *abstracts* como en texto
+  completo. Permite filtrar por ensayos clínicos, *preprints* o secciones 
+  (*Methods*, *Figures*). Una cita incluye título, lista de autores, revista,
+  fecha de publicación, DOI, PMID y PMCID; el subconjunto *Open Access* ofrece
+  además texto completo en XML. Devuelve `hitCount` y metadatos en una sola 
+  llamada (XML, JSON y Dublin Core en `search`). 
+- **Licencia / términos:** el material está protegido por derechos de autor
+  (copyright) y su uso se rige por la licencia individual de cada artículo.
+  La descarga masiva solo está permitida a través de los servicios OAI,
+  REST, SOAP y FTP, no desde el sitio web principal. Fuentes:
+  https://europepmc.org/Copyright, https://europepmc.org/Help (sección
+  «Copyright restrictions on the use of material») y
+  https://europepmc.org/developers.
 - **Consulta ejecutada:**
   - `curl -s "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=hematologic+toxicity+immunotherapy+trials+measurement&format=json&pageSize=5"`
 - **Recuento (`hitCount`):** **3606** (18/12/2026).
@@ -163,7 +169,7 @@ aunque su publicación online fue el 2026 Sep 29.
 | Fuente | ¿Clave obligatoria? | Límite sin clave | Metadatos en una llamada | Licencia de metadatos | Recuento (18/12/2026) |
 | --- | --- | --- | --- | --- | --- |
 | **PubMed** | No | 3 req/s por IP | No (`esearch` + `esummary`) | Disclaimer NCBI; abstracts sujetos a copyright | 300 |
-| **Europe PMC** | No (en pruebas) | No especificado en resumen | Sí (`hitCount` + metadatos; XML en OA) | No especificado en resumen | 3606 |
+| **Europe PMC** | No (en pruebas) | No especificado en resumen | Sí (`hitCount` + metadatos; XML en OA) | Copyright; uso según licencia de cada artículo (descarga masiva vía OAI/REST/SOAP/FTP) | 3606 |
 | **OpenAlex** | No (básico) | 10 req/s por IP ($0,10/día) | Sí (`meta.count` + metadatos) | CC0 (datos propios); obra según editorial | 20001 |
 
 **Nota sobre la diferencia de recuentos:** las tres fuentes devuelven cifras
@@ -189,9 +195,9 @@ más amplio que incluye publicaciones antiguas (como el resultado de 1987).
   cómo responden las tres fuentes ante términos en español.
 - **Duplicados entre fuentes:** no se ha medido cuántos de los 300 resultados
   de PubMed se solapan con Europe PMC u OpenAlex.
-- **Licencias y límites pendientes en Europe PMC:** falta confirmar la cuota
-  oficial de peticiones y los términos de reutilización en la *Web Service
-  Reference Guide*.
+- **Límite de peticiones pendiente en Europe PMC:** falta confirmar la cuota
+  oficial de peticiones en la *Web Service Reference Guide*
+  (https://europepmc.org/docs/EBI_Europe_PMC_Web_Service_Reference.pdf).
 
 ## 6. Preguntas que la ficha tendrá que contestar
 
