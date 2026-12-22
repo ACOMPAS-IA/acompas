@@ -1,8 +1,8 @@
 # ADR-025 — Derecho al olvido: qué se borra, cómo se verifica y cómo se propaga a Keycloak
 
-Estado: aprobado
+Estado: sustituido
 
-Sustituido por: —
+Sustituido por: ADR-034
 
 Origen: Issue #196 y Arquitectura del Sistema v0.10 §16 nº 3, que deja abiertos «qué se borra exactamente, cómo se verifica el borrado y cómo se propaga a Keycloak (que custodia la correspondencia email↔UUID)». Documento Operativo Sprint 2 v0.4 §6: fila del ADR, responsable Miguel, y fila de ACO-040, 12–16 h con revisión de Luis. No abre decisión conjunta aparte: el merge es la aprobación, con el plazo de 48 h del Plan de Trabajo §9.
 
