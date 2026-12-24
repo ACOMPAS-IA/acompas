@@ -422,4 +422,6 @@ contexto clínico, acceso a pacientes y validación del producto.
 
 ## Licencia
 
-Este proyecto está licenciado bajo [AGPL-3.0](LICENSE).
+Este proyecto está licenciado bajo [AGPL-3.0, versión 3](LICENSE) (`AGPL-3.0-only`).
+
+Copyright (C) 2026 Miguel Martínez Conejo y colaboradores. Véase [NOTICE](NOTICE).
