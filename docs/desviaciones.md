@@ -23,7 +23,7 @@ la vigente al cerrar y lo dice en la causa.
 | Sprint | Estimado | Entregado al cierre | Fin previsto | Fin real | Causa |
 | --- | --- | --- | --- | --- | --- |
 | S1 | ≈143 h (Miguel ≈109 h, Luis ≈34 h) | ≈135–137 h: todo salvo ACO-033 (6–8 h en la matriz del S1), traspasado al S2 | 27 oct 2026 | 9 nov 2026 (demo); cierre registrado el 12 nov | Hito movido del 27-oct al 9-nov. El desglose por causas —montaje que no se repite, dependencias externas, tiempo de revisión y falta de tiempo— es la revisión del Sprint 1 de #144 (E), que no consta hecha: esta fila no la sustituye. ACO-033 no llegó: depende de `torch` en CPU y de los modelos horneados (#63, #117), con excepción autorizada en #137. La resta usa su estimación del S1; la del S2, que no cambia la fila, es 12–16 h. |
-| S2 | — | — | 31 dic 2026 | — | Sprint en planificación: sin matriz cerrada (Documento Operativo Sprint 2 §6; #142). |
+| S2 | 83–112 h (trece filas de la matriz del DO Sprint 2 v0.6) | 83–112 h: los trece ACO de la matriz, entregados | 23 dic 2026 | 23 dic 2026 (demo); cierre registrado el 28 dic 2026 | Sin desviación en horas: los trece ACO se entregaron dentro de la estimación. El acta se registra cinco días después del cierre previsto y la demo se celebró el 23 con ACANPAN como espectador, frente a la demo interna del 21 que fijaba el DO v0.6. |
 
 ## Qué no es este registro
 

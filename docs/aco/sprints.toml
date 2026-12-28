@@ -180,7 +180,7 @@ issue = 204
 [[aco]]
 id = "036"
 sprint = "S2"
-estado = "en curso"
+estado = "hecho"
 issue = 233
 casos_uso = ["UC-20"]
 
@@ -241,7 +241,7 @@ sin_ficha = "La ficha no existe todavía: traspasada al Sprint 3 (#254)."
 [[aco]]
 id = "046"
 sprint = "S2"
-estado = "en curso"
+estado = "hecho"
 issue = 270
 
 [[aco]]
