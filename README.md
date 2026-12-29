@@ -437,4 +437,6 @@ validation.
 
 ## License
 
-This project is licensed under [AGPL-3.0](LICENSE).
+This project is licensed under [AGPL-3.0, version 3](LICENSE) (`AGPL-3.0-only`).
+
+Copyright (C) 2026 Miguel Martínez Conejo and contributors. See [NOTICE](NOTICE).
